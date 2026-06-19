@@ -13,8 +13,37 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Register middleware aliases per NAMING.md
+        $middleware->alias([
+            'role'         => \App\Http\Middleware\CheckRole::class,
+            'device.token' => \App\Http\Middleware\CheckDeviceToken::class, // Sprint 3
+        ]);
+
+        // Stateful domains for Sanctum (web session auth)
+        $middleware->statefulApi();
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // 429 Too Many Requests → clean JSON per UI_TEXT.md
+        $exceptions->render(function (
+            \Illuminate\Http\Exceptions\ThrottleRequestsException $e,
+            \Illuminate\Http\Request $request
+        ) {
+            if ($request->expectsJson() || $request->is('api/*')) {
+                return response()->json([
+                    'message' => 'Too many attempts. Try again in 60 seconds.',
+                ], 429);
+            }
+        });
+
+        // 401 Unauthenticated → clean JSON per UI_TEXT.md
+        $exceptions->render(function (
+            \Illuminate\Auth\AuthenticationException $e,
+            \Illuminate\Http\Request $request
+        ) {
+            if ($request->expectsJson() || $request->is('api/*')) {
+                return response()->json([
+                    'message' => 'Your session has expired. Please sign in again.',
+                ], 401);
+            }
+        });
     })->create();
