@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\User;
 use App\Services\CalculationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Event;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -95,6 +96,8 @@ class LogPrecisionTest extends TestCase
      */
     public function test_store_log_rounds_database_values(): void
     {
+        Event::fake();
+
         Sanctum::actingAs($this->operator);
 
         // High precision values submitted

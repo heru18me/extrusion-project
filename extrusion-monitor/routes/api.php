@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\IotController;
 use App\Http\Controllers\Api\V1\LogController;
 use App\Http\Controllers\Api\V1\MachineController;
 use App\Http\Controllers\Api\V1\ProductController;
+use App\Http\Controllers\Api\V1\ExportController;
 use App\Http\Controllers\Api\V1\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -180,6 +181,18 @@ Route::prefix('v1')->group(function () {
         Route::get('logs/yield/{machine_id}', [LogController::class, 'yield'])
             ->middleware('role:admin,operator')
             ->name('logs.yield');
+
+        // ── EXPORTS ───────────────────────────────────────────────────────────
+        Route::get('logs/export/pdf', [ExportController::class, 'exportPdf'])
+            ->middleware('role:admin')
+            ->name('logs.export.pdf');
+
+        Route::get('logs/export/excel', [ExportController::class, 'exportExcel'])
+            ->middleware('role:admin')
+            ->name('logs.export.excel');
+
+        Route::get('logs/export/download/{filename}', [ExportController::class, 'download'])
+            ->name('logs.export.download');
 
         // ── DISPLAY SETTINGS ──────────────────────────────────────────────────
         Route::get('display/settings', [DisplaySettingsController::class, 'show'])
