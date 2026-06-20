@@ -2,8 +2,10 @@
 
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\DeviceTokenController;
+use App\Http\Controllers\Api\V1\DisplaySettingsController;
 use App\Http\Controllers\Api\V1\HeaterConfigController;
 use App\Http\Controllers\Api\V1\IotController;
+use App\Http\Controllers\Api\V1\LogController;
 use App\Http\Controllers\Api\V1\MachineController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\UserController;
@@ -161,6 +163,32 @@ Route::prefix('v1')->group(function () {
     });
 
     // ── SPRINT 5: Log, Display Settings ──────────────────────────────────────
-    // (akan ditambahkan di Sprint 5)
+    Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
+
+        // ── LOGS ──────────────────────────────────────────────────────────────
+        // POST /api/v1/logs  — operator+admin (Flutter submits production logs)
+        Route::post('logs', [LogController::class, 'store'])
+            ->middleware('role:admin,operator')
+            ->name('logs.store');
+
+        // GET /api/v1/logs   — admin only (history + filters)
+        Route::get('logs', [LogController::class, 'index'])
+            ->middleware('role:admin')
+            ->name('logs.index');
+
+        // GET /api/v1/logs/yield/{machine_id} — time-series for Flutter chart
+        Route::get('logs/yield/{machine_id}', [LogController::class, 'yield'])
+            ->middleware('role:admin,operator')
+            ->name('logs.yield');
+
+        // ── DISPLAY SETTINGS ──────────────────────────────────────────────────
+        Route::get('display/settings', [DisplaySettingsController::class, 'show'])
+            ->middleware('role:admin')
+            ->name('display.settings.show');
+
+        Route::put('display/settings', [DisplaySettingsController::class, 'update'])
+            ->middleware('role:admin')
+            ->name('display.settings.update');
+    });
 });
 
