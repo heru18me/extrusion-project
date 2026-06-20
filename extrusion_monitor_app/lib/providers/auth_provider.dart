@@ -114,6 +114,16 @@ class AuthNotifier extends StateNotifier<AuthState> {
   void clearError() {
     state = state.copyWith(clearError: true);
   }
+
+  /// Mengatur sesi autentikasi secara manual dari luar kelas.
+  void setSession(UserModel user, String token) {
+    state = state.copyWith(user: user, token: token);
+  }
+
+  /// Menghapus sesi autentikasi secara manual dari luar kelas.
+  void clearSession() {
+    state = const AuthState();
+  }
 }
 
 // ─── Auth Providers ───────────────────────────────────────────────────────────

@@ -1,11 +1,14 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 
 import '../../../providers/auth_provider.dart';
 import '../../../core/constants/app_colors.dart';
 
-/// Shown at app launch (/). Checks Hive for a stored token via [checkToken].
-/// go_router redirect handles navigation after the check completes.
+/// Ditampilkan saat aplikasi dimulai (/). Memeriksa penyimpanan Hive lokal
+/// dan mencocokkannya ke server dengan batas waktu maksimal 3 detik.
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
 
@@ -31,10 +34,56 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     );
     _controller.forward();
 
-    // Trigger token check — router redirect fires automatically
+    // Jalankan pengecekan token dengan pembatasan waktu tunggu (timeout)
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(authProvider.notifier).checkToken();
+      _checkAuth();
     });
+  }
+
+  Future<void> _checkAuth() async {
+    final box = Hive.box('auth_data');
+    final String? token = box.get('token') as String?;
+
+    // 1. Cek token lokal di Hive terlebih dahulu
+    // 2. Jika token kosong, langsung arahkan ke halaman login (tanpa panggil API)
+    if (token == null || token.isEmpty) {
+      if (mounted) context.go('/login');
+      return;
+    }
+
+    // 3. Jika token ditemukan, panggil API /auth/me dengan pembatasan waktu
+    try {
+      final repo = ref.read(authRepositoryProvider);
+      
+      // Batasi waktu tunggu maksimal 3 detik, jika terlampaui batalkan dengan TimeoutException
+      final user = await Future.any([
+        repo.getMe(),
+        Future.delayed(const Duration(seconds: 3)).then((_) => throw TimeoutException('Splash check timeout')),
+      ]);
+
+      if (user == null) {
+        // API ditolak oleh server
+        await box.delete('token');
+        await box.delete('user');
+        if (mounted) context.go('/login');
+      } else {
+        // Jika sukses, perbarui state provider dan arahkan sesuai role user
+        ref.read(authProvider.notifier).setSession(user, token);
+        if (mounted) {
+          if (user.role == 'admin') {
+            context.go('/admin/home');
+          } else {
+            context.go('/operator/home');
+          }
+        }
+      }
+    } catch (e) {
+      // 5. Jika API gagal atau terjadi timeout, hapus data token dan arahkan ke login
+      await box.delete('token');
+      await box.delete('user');
+      ref.read(authProvider.notifier).clearSession();
+      if (mounted) context.go('/login');
+    }
   }
 
   @override

@@ -30,9 +30,10 @@ class AuthRepository {
       data: {'email': email, 'password': password},
     );
 
-    final data = response.data as Map<String, dynamic>;
-    final token = data['token'] as String;
-    final userJson = data['user'] as Map<String, dynamic>;
+    final responseData = response.data as Map<String, dynamic>;
+    final innerData = responseData['data'] as Map<String, dynamic>;
+    final token = innerData['token'] as String? ?? '';
+    final userJson = innerData['user'] as Map<String, dynamic>;
     final user = UserModel.fromJson(userJson);
 
     // Persist to Hive

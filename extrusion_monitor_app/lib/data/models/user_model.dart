@@ -1,10 +1,12 @@
-/// Represents a user (admin or operator) returned from the API.
+/// Merepresentasikan data user (admin atau operator) dari API.
 class UserModel {
   final int id;
   final String name;
   final String email;
   final String role; // 'admin' | 'operator'
   final String? operatorNumber;
+  final String? dateJoined;
+  final String? workingDuration;
   final bool isActive;
 
   const UserModel({
@@ -13,16 +15,20 @@ class UserModel {
     required this.email,
     required this.role,
     this.operatorNumber,
+    this.dateJoined,
+    this.workingDuration,
     required this.isActive,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
     return UserModel(
       id: json['id'] as int,
-      name: json['name'] as String,
-      email: json['email'] as String,
-      role: json['role'] as String,
+      name: json['name'] as String? ?? '',
+      email: json['email'] as String? ?? '',
+      role: json['role'] as String? ?? 'operator',
       operatorNumber: json['operator_number'] as String?,
+      dateJoined: json['date_joined'] as String?,
+      workingDuration: json['working_duration'] as String?,
       isActive: json['is_active'] == true || json['is_active'] == 1,
     );
   }
@@ -33,6 +39,8 @@ class UserModel {
         'email': email,
         'role': role,
         'operator_number': operatorNumber,
+        'date_joined': dateJoined,
+        'working_duration': workingDuration,
         'is_active': isActive,
       };
 
@@ -45,6 +53,8 @@ class UserModel {
     String? email,
     String? role,
     String? operatorNumber,
+    String? dateJoined,
+    String? workingDuration,
     bool? isActive,
   }) {
     return UserModel(
@@ -53,6 +63,8 @@ class UserModel {
       email: email ?? this.email,
       role: role ?? this.role,
       operatorNumber: operatorNumber ?? this.operatorNumber,
+      dateJoined: dateJoined ?? this.dateJoined,
+      workingDuration: workingDuration ?? this.workingDuration,
       isActive: isActive ?? this.isActive,
     );
   }
