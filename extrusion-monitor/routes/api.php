@@ -5,6 +5,8 @@ use App\Http\Controllers\Api\V1\DeviceTokenController;
 use App\Http\Controllers\Api\V1\HeaterConfigController;
 use App\Http\Controllers\Api\V1\IotController;
 use App\Http\Controllers\Api\V1\MachineController;
+use App\Http\Controllers\Api\V1\ProductController;
+use App\Http\Controllers\Api\V1\UserController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -108,7 +110,55 @@ Route::prefix('v1')->group(function () {
         ->name('iot.store');
 
     // ── SPRINT 4: Product, User ───────────────────────────────────────────────
-    // (akan ditambahkan di Sprint 4)
+    Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
+
+        // ── PRODUCTS ──────────────────────────────────────────────────────────
+        Route::get('products', [ProductController::class, 'index'])
+            ->middleware('role:admin,operator')
+            ->name('products.index');
+
+        Route::post('products', [ProductController::class, 'store'])
+            ->middleware('role:admin')
+            ->name('products.store');
+
+        Route::put('products/{id}', [ProductController::class, 'update'])
+            ->middleware('role:admin')
+            ->name('products.update');
+
+        Route::patch('products/{id}/toggle', [ProductController::class, 'toggle'])
+            ->middleware('role:admin')
+            ->name('products.toggle');
+
+        // ── OPERATORS (read-only, operator+admin) ─────────────────────────────
+        Route::get('operators', [UserController::class, 'operators'])
+            ->middleware('role:admin,operator')
+            ->name('operators.index');
+
+        Route::get('operators/{id}', [UserController::class, 'showOperator'])
+            ->middleware('role:admin,operator')
+            ->name('operators.show');
+
+        // ── USERS (admin-only CRUD) ───────────────────────────────────────────
+        Route::post('users', [UserController::class, 'store'])
+            ->middleware('role:admin')
+            ->name('users.store');
+
+        Route::put('users/{id}', [UserController::class, 'update'])
+            ->middleware('role:admin')
+            ->name('users.update');
+
+        Route::patch('users/{id}/toggle', [UserController::class, 'toggle'])
+            ->middleware('role:admin')
+            ->name('users.toggle');
+
+        Route::delete('users/{id}', [UserController::class, 'destroy'])
+            ->middleware('role:admin')
+            ->name('users.destroy');
+
+        Route::put('users/{id}/password', [UserController::class, 'resetPassword'])
+            ->middleware('role:admin')
+            ->name('users.password');
+    });
 
     // ── SPRINT 5: Log, Display Settings ──────────────────────────────────────
     // (akan ditambahkan di Sprint 5)
