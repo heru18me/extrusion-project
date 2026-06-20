@@ -1,0 +1,82 @@
+import 'package:flutter/material.dart';
+
+/// Reusable styled text field following app design system.
+///
+/// Supports password fields with show/hide toggle, error messages,
+/// and optional suffix icon.
+class AppTextField extends StatefulWidget {
+  const AppTextField({
+    super.key,
+    required this.label,
+    this.hint,
+    this.controller,
+    this.obscureText = false,
+    this.keyboardType,
+    this.textInputAction,
+    this.onChanged,
+    this.onSubmitted,
+    this.errorText,
+    this.prefixIcon,
+    this.enabled = true,
+    this.autofocus = false,
+    this.focusNode,
+  });
+
+  final String label;
+  final String? hint;
+  final TextEditingController? controller;
+  final bool obscureText;
+  final TextInputType? keyboardType;
+  final TextInputAction? textInputAction;
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
+  final String? errorText;
+  final IconData? prefixIcon;
+  final bool enabled;
+  final bool autofocus;
+  final FocusNode? focusNode;
+
+  @override
+  State<AppTextField> createState() => _AppTextFieldState();
+}
+
+class _AppTextFieldState extends State<AppTextField> {
+  late bool _isObscured;
+
+  @override
+  void initState() {
+    super.initState();
+    _isObscured = widget.obscureText;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: widget.controller,
+      obscureText: _isObscured,
+      keyboardType: widget.keyboardType,
+      textInputAction: widget.textInputAction,
+      onChanged: widget.onChanged,
+      onSubmitted: widget.onSubmitted,
+      enabled: widget.enabled,
+      autofocus: widget.autofocus,
+      focusNode: widget.focusNode,
+      decoration: InputDecoration(
+        labelText: widget.label,
+        hintText: widget.hint,
+        errorText: widget.errorText,
+        prefixIcon: widget.prefixIcon != null ? Icon(widget.prefixIcon) : null,
+        suffixIcon: widget.obscureText
+            ? IconButton(
+                icon: Icon(
+                  _isObscured ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                  size: 20,
+                ),
+                onPressed: () => setState(() => _isObscured = !_isObscured),
+                tooltip: _isObscured ? 'Show password' : 'Hide password',
+              )
+            : null,
+      ),
+    );
+  }
+}
