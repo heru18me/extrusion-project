@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../data/models/user_model.dart';
@@ -13,6 +16,7 @@ import '../../../providers/operator_provider.dart';
 import '../../../providers/log_form_provider.dart';
 import '../../../providers/calculation_provider.dart';
 import '../../../providers/connectivity_provider.dart';
+import '../../../providers/iot_provider.dart';
 import '../../shared/widgets/capacity_indicator.dart';
 import '../../shared/widgets/iot_badge.dart';
 import '../../shared/widgets/loading_overlay.dart';
@@ -37,6 +41,9 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
   // Menyimpan controller heater dinamis secara instansiasi malas (lazy)
   final Map<int, TextEditingController> _heaterControllers = {};
 
+  // Timer auto-refresh IoT — aktif saat mesin mode IoT dipilih
+  Timer? _iotRefreshTimer;
+
   @override
   void dispose() {
     _rpmController.dispose();
@@ -47,6 +54,8 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
     for (var controller in _heaterControllers.values) {
       controller.dispose();
     }
+    // Hentikan timer IoT saat widget di-dispose
+    _iotRefreshTimer?.cancel();
     super.dispose();
   }
 
@@ -98,11 +107,89 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
           c.dispose();
         }
         _heaterControllers.clear();
+
+        // Mulai/hentikan timer IoT berdasarkan mode mesin
+        _iotRefreshTimer?.cancel();
+        _iotRefreshTimer = null;
+        if (next.isIotMode && next.selectedMachine != null) {
+          final machineId = next.selectedMachine!.id;
+          // Refresh awal segera saat mesin dipilih
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            ref.read(iotSensorProvider(machineId).notifier).refresh();
+          });
+          // Auto-refresh setiap 30 detik untuk mesin IoT
+          _iotRefreshTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+            ref.read(iotSensorProvider(machineId).notifier).refresh();
+          });
+        }
       }
     });
 
+    // Dengarkan perubahan data IoT untuk auto-fill form
+    final selectedMachine = formState.selectedMachine;
+    if (selectedMachine != null && formState.isIotMode) {
+      ref.listen(iotSensorProvider(selectedMachine.id), (prev, next) {
+        next.whenData((iot) {
+          if (iot == null) return;
+          // Terapkan data IoT ke state form
+          ref.read(logFormProvider.notifier).applyIotData(iot);
+
+          // Sinkronkan controller teks RPM dan Line Speed
+          if (iot.rpm != null) {
+            _rpmController.text = iot.rpm!.toStringAsFixed(2);
+          }
+          if (iot.lineSpeed != null) {
+            _lineSpeedController.text = iot.lineSpeed!.toStringAsFixed(2);
+          }
+
+          // Sinkronkan controller heater berdasarkan nama zona
+          for (final heaterReading in iot.heaterData) {
+            // Cari controller heater yang cocok berdasarkan nama zona
+            final heatersAsync = ref.read(activeHeatersProvider(selectedMachine.id));
+            heatersAsync.whenData((heaters) {
+              for (final config in heaters) {
+                if (config.zoneName == heaterReading.zone) {
+                  final ctrl = _heaterControllers[config.id];
+                  ctrl?.text = heaterReading.temp.toStringAsFixed(1);
+                  break;
+                }
+              }
+            });
+          }
+        });
+      });
+    }
+
     return Scaffold(
       backgroundColor: isDark ? AppColors.darkBackground : AppColors.lightBackground,
+      // Bottom navigation bar untuk navigasi operator
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: 0, // Tab Home selalu aktif di halaman ini
+        selectedItemColor: AppColors.primary,
+        unselectedItemColor:
+            isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+        backgroundColor:
+            isDark ? AppColors.darkSurface : AppColors.lightSurface,
+        type: BottomNavigationBarType.fixed,
+        onTap: (index) {
+          if (index == 1) {
+            // Navigasi ke halaman profil operator
+            context.push('/operator/profile');
+          }
+        },
+        items: const [
+          BottomNavigationBarItem(
+            icon: Icon(Icons.home_outlined),
+            activeIcon: Icon(Icons.home),
+            label: 'Home',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.person_outline),
+            activeIcon: Icon(Icons.person),
+            label: 'My profile',
+          ),
+        ],
+      ),
       body: LoadingOverlay(
         isLoading: formState.isSubmitting,
         loadingMessage: 'Saving...',
@@ -290,7 +377,7 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
             // Dropdown Operator
             operatorsVal.when(
               data: (list) => DropdownButtonFormField<UserModel>(
-                value: formState.selectedOperator,
+                initialValue: formState.selectedOperator,
                 decoration: const InputDecoration(
                   labelText: 'Operator',
                   hintText: 'Select operator',
@@ -312,7 +399,7 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
 
             // Dropdown Shift
             DropdownButtonFormField<int>(
-              value: formState.selectedShift,
+              initialValue: formState.selectedShift,
               decoration: const InputDecoration(
                 labelText: 'Shift',
                 hintText: 'Select shift',
@@ -336,7 +423,7 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
             // Dropdown Mesin
             machinesVal.when(
               data: (list) => DropdownButtonFormField<MachineModel>(
-                value: formState.selectedMachine,
+                initialValue: formState.selectedMachine,
                 decoration: const InputDecoration(
                   labelText: 'Machine',
                   hintText: 'Select machine',
@@ -501,7 +588,7 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
             // Dropdown Produk
             productsVal.when(
               data: (list) => DropdownButtonFormField<ProductModel>(
-                value: formState.selectedProduct,
+                initialValue: formState.selectedProduct,
                 decoration: const InputDecoration(
                   labelText: 'Item name',
                   hintText: 'Select product',

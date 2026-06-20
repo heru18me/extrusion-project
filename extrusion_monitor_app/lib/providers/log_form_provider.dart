@@ -2,11 +2,13 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
+import '../data/models/iot_sensor_model.dart';
 import '../data/models/machine_model.dart';
 import '../data/models/product_model.dart';
 import '../data/models/user_model.dart';
 import '../data/repositories/log_repository.dart';
 import 'calculation_provider.dart';
+import 'machine_provider.dart';
 
 /// Provider untuk repositori log.
 final logRepositoryProvider = Provider<LogRepository>((ref) {
@@ -180,9 +182,44 @@ class LogFormNotifier extends StateNotifier<LogFormState> {
     state = state.copyWith(heaterValues: updated);
   }
 
-  /// Sinkronisasi data otomatis dari sensor IoT (Sprint 9).
-  void applyIotData(Map<String, dynamic> iot) {
-    // Implementasi placeholder untuk pemenuhan kontrak state
+  /// Sinkronisasi data otomatis dari sensor IoT ke state form.
+  ///
+  /// Mengisi RPM, line speed dari ESP32, dan memetakan zona heater
+  /// berdasarkan nama zona ke heater_config_id yang sesuai.
+  void applyIotData(IotSensorModel iot) {
+    // Hanya berlaku jika dalam mode IoT
+    if (!state.isIotMode) return;
+
+    // Perbarui nilai parameter utama dari ESP32
+    state = state.copyWith(
+      rpm: () => iot.rpm,
+        lineSpeed: () => iot.lineSpeed,
+    );
+
+    // Cocokkan zona heater dari IoT dengan heater config aktif berdasarkan nama zona
+    final machineId = state.selectedMachine?.id;
+    if (machineId == null || iot.heaterData.isEmpty) return;
+
+    // Baca daftar heater config aktif dari provider (synchronous)
+    final heatersAsync = _ref.read(activeHeatersProvider(machineId));
+    final heaters = heatersAsync.valueOrNull;
+    if (heaters == null || heaters.isEmpty) return;
+
+    // Buat map zona → temp dari data IoT
+    final Map<String, double> zoneToTemp = {
+      for (final h in iot.heaterData) h.zone: h.temp,
+    };
+
+    // Petakan ke heater_config_id berdasarkan nama zona
+    final Map<int, double> updatedHeaters = Map.from(state.heaterValues);
+    for (final config in heaters) {
+      final temp = zoneToTemp[config.zoneName];
+      if (temp != null) {
+        updatedHeaters[config.id] = temp;
+      }
+    }
+
+    state = state.copyWith(heaterValues: updatedHeaters);
   }
 
   /// Mengirimkan data form ke API dengan validasi lengkap.

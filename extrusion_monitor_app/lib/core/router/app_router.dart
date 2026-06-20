@@ -7,6 +7,7 @@ import '../../presentation/auth/screens/login_screen.dart';
 import '../../presentation/auth/screens/session_lock_screen.dart';
 import '../../presentation/auth/screens/splash_screen.dart';
 import '../../presentation/operator/screens/operator_home_screen.dart';
+import '../../presentation/operator/screens/operator_user_screen.dart';
 import '../../presentation/admin/screens/admin_home_screen.dart';
 
 /// Global router key to allow programmatic navigation from outside widgets.
@@ -71,6 +72,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/operator/home',
         name: 'operatorHome',
         builder: (context, state) => const OperatorHomeScreen(),
+      ),
+      GoRoute(
+        path: '/operator/profile',
+        name: 'operatorProfile',
+        builder: (context, state) => const OperatorUserScreen(),
       ),
       GoRoute(
         path: '/admin/home',
