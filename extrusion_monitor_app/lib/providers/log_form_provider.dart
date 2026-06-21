@@ -33,6 +33,18 @@ class LogFormState {
   final bool isIotMode;
   final bool isSuccess;
 
+  // ── Sprint 9: View/Edit/New Entry mode ────────────────────────────────────
+
+  /// true setelah save berhasil — form menjadi read-only sampai Edit/New Entry ditekan.
+  final bool isViewMode;
+
+  /// Snapshot lengkap state form pada saat terakhir berhasil disimpan.
+  /// Digunakan oleh [cancelEdit] untuk mengembalikan semua nilai.
+  final LogFormState? lastSavedSnapshot;
+
+  /// Waktu terakhir data berhasil disimpan — ditampilkan di saved banner.
+  final DateTime? lastSavedAt;
+
   const LogFormState({
     this.selectedMachine,
     this.selectedOperator,
@@ -49,6 +61,9 @@ class LogFormState {
     this.submitError,
     this.isIotMode = false,
     this.isSuccess = false,
+    this.isViewMode = false,
+    this.lastSavedSnapshot,
+    this.lastSavedAt,
   });
 
   LogFormState copyWith({
@@ -67,6 +82,9 @@ class LogFormState {
     String? Function()? submitError,
     bool? isIotMode,
     bool? isSuccess,
+    bool? isViewMode,
+    LogFormState? Function()? lastSavedSnapshot,
+    DateTime? Function()? lastSavedAt,
   }) {
     return LogFormState(
       selectedMachine:
@@ -89,6 +107,11 @@ class LogFormState {
       submitError: submitError != null ? submitError() : this.submitError,
       isIotMode: isIotMode ?? this.isIotMode,
       isSuccess: isSuccess ?? this.isSuccess,
+      isViewMode: isViewMode ?? this.isViewMode,
+      lastSavedSnapshot: lastSavedSnapshot != null
+          ? lastSavedSnapshot()
+          : this.lastSavedSnapshot,
+      lastSavedAt: lastSavedAt != null ? lastSavedAt() : this.lastSavedAt,
     );
   }
 }
@@ -186,9 +209,14 @@ class LogFormNotifier extends StateNotifier<LogFormState> {
   ///
   /// Mengisi RPM, line speed dari ESP32, dan memetakan zona heater
   /// berdasarkan nama zona ke heater_config_id yang sesuai.
+  /// Diabaikan jika form sedang dalam [isViewMode] (data refresh di background
+  /// tapi form tidak diubah).
   void applyIotData(IotSensorModel iot) {
     // Hanya berlaku jika dalam mode IoT
     if (!state.isIotMode) return;
+
+    // Dalam View Mode, IoT timer tetap jalan di background tapi tidak mengubah form
+    if (state.isViewMode) return;
 
     // Perbarui nilai parameter utama dari ESP32
     state = state.copyWith(
@@ -222,7 +250,104 @@ class LogFormNotifier extends StateNotifier<LogFormState> {
     state = state.copyWith(heaterValues: updatedHeaters);
   }
 
+  // ── Sprint 9: View/Edit/New Entry mode methods ────────────────────────────
+
+  /// Masuk ke View Mode setelah save berhasil.
+  ///
+  /// Menyimpan snapshot lengkap state saat ini agar [cancelEdit] dapat
+  /// mengembalikan semua nilai persis seperti saat disimpan.
+  void enterViewMode() {
+    // Buat snapshot sebelum menandai isViewMode = true agar snapshot
+    // tidak mengandung flag view mode (snapshot selalu merepresentasikan
+    // state "siap edit" dengan isViewMode = false).
+    final snapshot = state.copyWith(
+      isViewMode: false,
+      lastSavedSnapshot: () => null, // Hindari snapshot rekursif
+      isSuccess: false,
+      isSubmitting: false,
+      submitError: () => null,
+    );
+
+    state = state.copyWith(
+      isViewMode: true,
+      isSuccess: false,
+      lastSavedSnapshot: () => snapshot,
+      lastSavedAt: () => DateTime.now(),
+    );
+  }
+
+  /// Masuk ke Edit Mode untuk mengedit data yang sudah disimpan.
+  ///
+  /// Semua nilai form dipertahankan. UI listener bertanggung jawab
+  /// untuk memicu re-fetch IoT jika [isIotMode] aktif.
+  void enterEditMode() {
+    state = state.copyWith(
+      isViewMode: false,
+      isSuccess: false,
+      submitError: () => null,
+    );
+  }
+
+  /// Membatalkan edit dan mengembalikan form ke snapshot terakhir yang disimpan.
+  ///
+  /// Jika tidak ada snapshot (misalnya dipanggil sebelum save pertama),
+  /// tidak melakukan apa-apa.
+  void cancelEdit() {
+    final snapshot = state.lastSavedSnapshot;
+    if (snapshot == null) return;
+
+    // Kembalikan ke snapshot dan masuk kembali ke View Mode
+    state = snapshot.copyWith(
+      isViewMode: true,
+      lastSavedSnapshot: () => snapshot, // Pertahankan snapshot untuk edit berikutnya
+      lastSavedAt: () => state.lastSavedAt, // Pertahankan timestamp banner
+      isSuccess: false,
+      isSubmitting: false,
+      submitError: () => null,
+    );
+  }
+
+  /// Memulai entri baru sambil mempertahankan konteks mesin/operator/shift.
+  ///
+  /// - DIPERTAHANKAN: selectedMachine, selectedOperator, selectedShift, isIotMode,
+  ///   lastSavedSnapshot, lastSavedAt (agar [cancelEdit] tetap dapat mengembalikan
+  ///   data tersimpan sebelumnya)
+  /// - DIKOSONGKAN: selectedProduct, rpm, lineSpeed, blowerHz, stabilizerSize,
+  ///   heaterValues, offNote
+  /// - machineStatus direset ke Running (true)
+  /// - isViewMode = false (kembali ke input normal)
+  void startNewEntry() {
+    state = state.copyWith(
+      // Pertahankan konteks sesi
+      // selectedMachine, selectedOperator, selectedShift, isIotMode
+      // — tidak diubah karena tidak ada di copyWith call ini
+
+      // Kosongkan semua input parameter
+      selectedProduct: () => null,
+      machineStatus: true,
+      offNote: '',
+      rpm: () => null,
+      lineSpeed: () => null,
+      blowerHz: () => null,
+      stabilizerSize: () => null,
+      heaterValues: const {},
+
+      // Reset status form
+      isViewMode: false,
+      isSuccess: false,
+      isSubmitting: false,
+      submitError: () => null,
+      // lastSavedSnapshot dan lastSavedAt DIPERTAHANKAN agar Cancel
+      // dapat mengembalikan data tersimpan → View Mode
+    );
+  }
+
+  // ── Submit ─────────────────────────────────────────────────────────────────
+
   /// Mengirimkan data form ke API dengan validasi lengkap.
+  ///
+  /// Pada keberhasilan, memanggil [enterViewMode] sehingga semua nilai form
+  /// dipertahankan dan form beralih ke mode read-only.
   Future<bool> submit() async {
     state = state.copyWith(
       isSubmitting: true,
@@ -341,11 +466,14 @@ class LogFormNotifier extends StateNotifier<LogFormState> {
       final repo = _ref.read(logRepositoryProvider);
       await repo.submitLog(payload);
 
+      // Pada keberhasilan: masuk ke View Mode (mempertahankan semua nilai form)
+      // isSuccess = true dipasang terlebih dahulu agar listener UI dapat memicu
+      // banner, kemudian enterViewMode() mengubah isViewMode = true.
       state = state.copyWith(
         isSubmitting: false,
         isSuccess: true,
       );
-      resetFormInputs();
+      enterViewMode();
       return true;
     } on DioException catch (e) {
       // Jika terjadi kesalahan jaringan / timeout, masukkan ke pending queue Hive

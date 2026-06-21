@@ -41,8 +41,13 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
   // Menyimpan controller heater dinamis secara instansiasi malas (lazy)
   final Map<int, TextEditingController> _heaterControllers = {};
 
-  // Timer auto-refresh IoT — aktif saat mesin mode IoT dipilih
+  // Timer auto-refresh IoT — aktif saat mesin mode IoT dipilih.
+  // TIDAK dihentikan saat mode view/edit/new — tetap berjalan di background.
   Timer? _iotRefreshTimer;
+
+  // ── Sprint 9: saved banner state ─────────────────────────────────────────
+  bool _showSavedBanner = false;
+  Timer? _bannerTimer;
 
   @override
   void dispose() {
@@ -56,7 +61,34 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
     }
     // Hentikan timer IoT saat widget di-dispose
     _iotRefreshTimer?.cancel();
+    // Hentikan timer banner
+    _bannerTimer?.cancel();
     super.dispose();
+  }
+
+  // ── Sinkronisasi controller teks dengan nilai form (untuk View→Edit) ──────
+
+  /// Memperbarui semua controller teks agar mencerminkan nilai [formState].
+  /// Dipanggil saat beralih ke Edit mode agar field menampilkan nilai tersimpan.
+  void _syncControllersFromState(LogFormState formState) {
+    _rpmController.text =
+        formState.rpm != null ? formState.rpm!.toStringAsFixed(2) : '';
+    _lineSpeedController.text =
+        formState.lineSpeed != null ? formState.lineSpeed!.toStringAsFixed(2) : '';
+    _blowerController.text =
+        formState.blowerHz != null ? formState.blowerHz!.toStringAsFixed(2) : '';
+    _stabilizerController.text =
+        formState.stabilizerSize != null
+            ? formState.stabilizerSize!.toStringAsFixed(2)
+            : '';
+    _offNoteController.text = formState.offNote;
+
+    // Sinkronkan semua controller heater dari map heaterValues.
+    // _heaterControllers keyed by heater_config_id, sama dengan heaterValues.
+    for (final entry in _heaterControllers.entries) {
+      final temp = formState.heaterValues[entry.key];
+      entry.value.text = temp != null ? temp.toStringAsFixed(1) : '';
+    }
   }
 
   @override
@@ -67,27 +99,29 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
     final offlineCount = ref.watch(offlineQueueCountProvider);
     final isDark = ref.watch(themeProvider) == ThemeMode.dark;
 
-    // Mendengarkan perubahan state form untuk notifikasi sukses, error, atau reset
+    // ── Listener utama: perubahan state form ──────────────────────────────
     ref.listen<LogFormState>(logFormProvider, (prev, next) {
+      // ── Keberhasilan save ──
       if (next.isSuccess && !(prev?.isSuccess ?? false)) {
-        // Reset controller lokal setelah data berhasil dikirim
-        _rpmController.clear();
-        _lineSpeedController.clear();
-        _blowerController.clear();
-        _stabilizerController.clear();
-        _offNoteController.clear();
-        for (var c in _heaterControllers.values) {
-          c.clear();
-        }
+        // Tampilkan saved banner selama 5 detik; view mode diatur oleh provider
+        _bannerTimer?.cancel();
+        setState(() => _showSavedBanner = true);
+        _bannerTimer = Timer(const Duration(seconds: 5), () {
+          if (mounted) setState(() => _showSavedBanner = false);
+        });
 
+        // Reset hanya notifikasi snackbar lama (tidak reset controller —
+        // nilai dipertahankan untuk view mode)
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Data saved successfully'),
             backgroundColor: AppColors.success,
+            duration: Duration(seconds: 2),
           ),
         );
       }
 
+      // ── Error submit ──
       if (next.submitError != null && next.submitError != prev?.submitError) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -97,7 +131,7 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
         );
       }
 
-      // Reset parameter lokal jika memilih mesin yang berbeda
+      // ── Pergantian mesin ──
       if (next.selectedMachine?.id != prev?.selectedMachine?.id) {
         _rpmController.clear();
         _lineSpeedController.clear();
@@ -108,7 +142,8 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
         }
         _heaterControllers.clear();
 
-        // Mulai/hentikan timer IoT berdasarkan mode mesin
+        // ── IoT timer: mulai/hentikan HANYA saat mesin berubah ──
+        // Timer ini terus berjalan terlepas dari mode view/edit/new entry.
         _iotRefreshTimer?.cancel();
         _iotRefreshTimer = null;
         if (next.isIotMode && next.selectedMachine != null) {
@@ -117,21 +152,35 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             ref.read(iotSensorProvider(machineId).notifier).refresh();
           });
-          // Auto-refresh setiap 30 detik untuk mesin IoT
+          // Auto-refresh setiap 30 detik — terus berjalan di semua mode
           _iotRefreshTimer = Timer.periodic(const Duration(seconds: 30), (_) {
             ref.read(iotSensorProvider(machineId).notifier).refresh();
           });
         }
       }
+
+      // ── Transisi ke Edit mode: sinkronkan controller teks ──
+      if ((prev?.isViewMode ?? false) && !next.isViewMode && !next.isSuccess) {
+        // Beralih dari view → edit: isi controller dari state tersimpan
+        _syncControllersFromState(next);
+      }
+
+      // ── New Entry: bersihkan controller teks (snapshot dipertahankan untuk Cancel)
+      // Tidak ada deteksi via listener — controller dibersihkan langsung di onPressed.
     });
 
-    // Dengarkan perubahan data IoT untuk auto-fill form
+    // ── Listener data IoT: auto-fill form ─────────────────────────────────
     final selectedMachine = formState.selectedMachine;
     if (selectedMachine != null && formState.isIotMode) {
       ref.listen(iotSensorProvider(selectedMachine.id), (prev, next) {
         next.whenData((iot) {
           if (iot == null) return;
-          // Terapkan data IoT ke state form
+
+          // Dalam View Mode: IoT refresh berjalan di background tapi
+          // TIDAK diterapkan ke form (form dilindungi dari perubahan)
+          if (formState.isViewMode) return;
+
+          // Terapkan data IoT ke state form (Edit / New Entry mode)
           ref.read(logFormProvider.notifier).applyIotData(iot);
 
           // Sinkronkan controller teks RPM dan Line Speed
@@ -144,7 +193,6 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
 
           // Sinkronkan controller heater berdasarkan nama zona
           for (final heaterReading in iot.heaterData) {
-            // Cari controller heater yang cocok berdasarkan nama zona
             final heatersAsync = ref.read(activeHeatersProvider(selectedMachine.id));
             heatersAsync.whenData((heaters) {
               for (final config in heaters) {
@@ -194,12 +242,20 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
         isLoading: formState.isSubmitting,
         loadingMessage: 'Saving...',
         child: GestureDetector(
-          onTap: () => FocusScope.of(context).unfocus(),
+          // Jika dalam View Mode, abaikan tap (tidak unfocus — form terkunci)
+          onTap: formState.isViewMode
+              ? null
+              : () => FocusScope.of(context).unfocus(),
           child: SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _buildHeader(context, user, isDark),
+
+                // ── Saved banner — muncul tepat di bawah header ──
+                if (_showSavedBanner && formState.lastSavedAt != null)
+                  _buildSavedBanner(formState, isDark),
+
                 Padding(
                   padding: const EdgeInsets.all(16.0),
                   child: Column(
@@ -246,8 +302,16 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
                           const SizedBox(height: 8),
                         ],
 
-                        // Tombol submit log
-                        _buildSubmitButton(formState),
+                        // ── Tombol bawah: kontekstual berdasarkan mode ──
+                        if (formState.isViewMode)
+                          _buildViewModeActions(formState, isDark)
+                        else ...[
+                          // Edit / New Entry mode: tampilkan tombol Cancel (jika ada snapshot)
+                          // dan tombol Save
+                          if (formState.lastSavedSnapshot != null)
+                            _buildEditCancelButton(),
+                          _buildSubmitButton(formState),
+                        ],
                       ],
                     ],
                   ),
@@ -344,11 +408,168 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
     );
   }
 
+  // ─── Saved Banner ──────────────────────────────────────────────────────────
+
+  /// Banner hijau yang muncul di bawah header setelah save berhasil.
+  /// Auto-hide setelah 5 detik, tetapi View Mode tetap aktif.
+  Widget _buildSavedBanner(LogFormState formState, bool isDark) {
+    final at = formState.lastSavedAt!;
+    final timeStr =
+        '${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')}';
+    final machine = formState.selectedMachine?.machineNumber ?? '';
+    final shift = formState.selectedShift == 1 ? 'Morning shift' : 'Night shift';
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 300),
+      width: double.infinity,
+      color: AppColors.success,
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+      child: Row(
+        children: [
+          const Icon(Icons.check_circle_outline, color: Colors.white, size: 18),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'Saved at $timeStr — $machine $shift',
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          GestureDetector(
+            onTap: () => setState(() => _showSavedBanner = false),
+            child: const Icon(Icons.close, color: Colors.white, size: 18),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ─── View Mode Action Buttons ──────────────────────────────────────────────
+
+  /// Dua tombol yang muncul di bawah form saat View Mode aktif:
+  /// [✏️ Edit] (outlined) dan [+ New Entry] (primary).
+  Widget _buildViewModeActions(LogFormState formState, bool isDark) {
+    return Row(
+      children: [
+        // Tombol Edit — outlined
+        Expanded(
+          child: SizedBox(
+            height: 48,
+            child: OutlinedButton.icon(
+              icon: const Icon(Icons.edit_outlined, size: 18),
+              label: const Text(
+                'Edit',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+              ),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.primary,
+                side: const BorderSide(color: AppColors.primary, width: 1.5),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              onPressed: () {
+                ref.read(logFormProvider.notifier).enterEditMode();
+                // Jika mesin IoT, re-fetch data terbaru saat masuk Edit Mode
+                final machine = formState.selectedMachine;
+                if (machine != null && formState.isIotMode) {
+                  ref.read(iotSensorProvider(machine.id).notifier).refresh();
+                }
+              },
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        // Tombol New Entry — primary
+        Expanded(
+          child: SizedBox(
+            height: 48,
+            child: ElevatedButton.icon(
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text(
+                'New entry',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              onPressed: () {
+                // Bersihkan controller sebelum startNewEntry() agar field
+                // langsung tampak kosong saat entri baru dimulai
+                _rpmController.clear();
+                _lineSpeedController.clear();
+                _blowerController.clear();
+                _stabilizerController.clear();
+                _offNoteController.clear();
+                for (var c in _heaterControllers.values) {
+                  c.clear();
+                }
+                // Sembunyikan banner (snapshot tetap disimpan untuk Cancel)
+                _bannerTimer?.cancel();
+                setState(() => _showSavedBanner = false);
+
+                ref.read(logFormProvider.notifier).startNewEntry();
+                // Jika mesin IoT, re-fetch data terbaru untuk entri baru
+                final machine = formState.selectedMachine;
+                if (machine != null && formState.isIotMode) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    ref.read(iotSensorProvider(machine.id).notifier).refresh();
+                  });
+                }
+              },
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ─── Cancel Button (Edit mode) ─────────────────────────────────────────────
+
+  /// Tombol Cancel yang muncul di atas tombol Save saat Edit Mode aktif.
+  /// Memanggil [cancelEdit] untuk mengembalikan snapshot tersimpan → View Mode.
+  Widget _buildEditCancelButton() {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8.0),
+      child: SizedBox(
+        width: double.infinity,
+        height: 44,
+        child: TextButton(
+          style: TextButton.styleFrom(
+            foregroundColor: AppColors.error,
+          ),
+          onPressed: () {
+            ref.read(logFormProvider.notifier).cancelEdit();
+            // Sinkronkan controller setelah restore snapshot
+            final restored = ref.read(logFormProvider);
+            _syncControllersFromState(restored);
+          },
+          child: const Text(
+            'Cancel',
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+          ),
+        ),
+      ),
+    );
+  }
+
   // ─── Machine Setup Card ────────────────────────────────────────────────────
 
   Widget _buildMachineSetupCard(BuildContext context, LogFormState formState, bool isDark) {
     final operatorsVal = ref.watch(operatorListProvider);
     final machinesVal = ref.watch(machineListProvider);
+
+    // Dalam View Mode, warna latar field sedikit abu-abu
+    final viewFillColor = isDark
+        ? AppColors.darkSurfaceVariant
+        : Colors.grey.shade100;
 
     return Card(
       elevation: 0,
@@ -362,50 +583,63 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Row(
+            Row(
               children: [
-                Icon(Icons.settings_outlined, color: AppColors.primary, size: 20),
-                SizedBox(width: 8),
-                Text(
+                const Icon(Icons.settings_outlined, color: AppColors.primary, size: 20),
+                const SizedBox(width: 8),
+                const Text(
                   'Machine Setup',
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                 ),
+                if (formState.isViewMode) ...[
+                  const SizedBox(width: 8),
+                  const Icon(Icons.lock_outline, size: 14, color: AppColors.primary),
+                ],
               ],
             ),
             const SizedBox(height: 16),
 
-            // Dropdown Operator
+            // Dropdown Operator — disabled dalam View Mode
             operatorsVal.when(
               data: (list) => DropdownButtonFormField<UserModel>(
                 initialValue: formState.selectedOperator,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Operator',
                   hintText: 'Select operator',
-                  border: OutlineInputBorder(),
-                  contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                  border: const OutlineInputBorder(),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                  filled: formState.isViewMode,
+                  fillColor: formState.isViewMode ? viewFillColor : null,
                 ),
+                // iconSize: 0 menyembunyikan panah dropdown di View Mode
+                iconSize: formState.isViewMode ? 0 : 24,
                 items: list.map((op) {
                   return DropdownMenuItem<UserModel>(
                     value: op,
                     child: Text(op.name),
                   );
                 }).toList(),
-                onChanged: (val) => ref.read(logFormProvider.notifier).setOperator(val),
+                onChanged: formState.isViewMode
+                    ? null
+                    : (val) => ref.read(logFormProvider.notifier).setOperator(val),
               ),
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (err, st) => Text('Error loading operators: $err'),
             ),
             const SizedBox(height: 16),
 
-            // Dropdown Shift
+            // Dropdown Shift — disabled dalam View Mode
             DropdownButtonFormField<int>(
               initialValue: formState.selectedShift,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: 'Shift',
                 hintText: 'Select shift',
-                border: OutlineInputBorder(),
-                contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                border: const OutlineInputBorder(),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                filled: formState.isViewMode,
+                fillColor: formState.isViewMode ? viewFillColor : null,
               ),
+              iconSize: formState.isViewMode ? 0 : 24,
               items: const [
                 DropdownMenuItem<int>(
                   value: 1,
@@ -416,27 +650,34 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
                   child: Text('Night shift'),
                 ),
               ],
-              onChanged: (val) => ref.read(logFormProvider.notifier).setShift(val),
+              onChanged: formState.isViewMode
+                  ? null
+                  : (val) => ref.read(logFormProvider.notifier).setShift(val),
             ),
             const SizedBox(height: 16),
 
-            // Dropdown Mesin
+            // Dropdown Mesin — disabled dalam View Mode
             machinesVal.when(
               data: (list) => DropdownButtonFormField<MachineModel>(
                 initialValue: formState.selectedMachine,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Machine',
                   hintText: 'Select machine',
-                  border: OutlineInputBorder(),
-                  contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                  border: const OutlineInputBorder(),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                  filled: formState.isViewMode,
+                  fillColor: formState.isViewMode ? viewFillColor : null,
                 ),
+                iconSize: formState.isViewMode ? 0 : 24,
                 items: list.map((m) {
                   return DropdownMenuItem<MachineModel>(
                     value: m,
                     child: Text(m.machineNumber),
                   );
                 }).toList(),
-                onChanged: (val) => ref.read(logFormProvider.notifier).setMachine(val),
+                onChanged: formState.isViewMode
+                    ? null
+                    : (val) => ref.read(logFormProvider.notifier).setMachine(val),
               ),
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (err, st) => Text('Error loading machines: $err'),
@@ -471,29 +712,35 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
               children: [
                 Expanded(
                   child: GestureDetector(
-                    onTap: () => ref.read(logFormProvider.notifier).setMachineStatus(true),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      decoration: BoxDecoration(
-                        color: formState.machineStatus
-                            ? AppColors.success.withValues(alpha: 0.15)
-                            : Colors.transparent,
-                        border: Border.all(
+                    // Abaikan tap dalam View Mode
+                    onTap: formState.isViewMode
+                        ? null
+                        : () => ref.read(logFormProvider.notifier).setMachineStatus(true),
+                    child: Opacity(
+                      opacity: formState.isViewMode ? 0.75 : 1.0,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        decoration: BoxDecoration(
                           color: formState.machineStatus
-                              ? AppColors.success
-                              : (isDark ? AppColors.darkBorder : AppColors.lightBorder),
-                          width: 2,
-                        ),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Center(
-                        child: Text(
-                          'Running',
-                          style: TextStyle(
+                              ? AppColors.success.withValues(alpha: 0.15)
+                              : Colors.transparent,
+                          border: Border.all(
                             color: formState.machineStatus
                                 ? AppColors.success
-                                : (isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary),
-                            fontWeight: FontWeight.bold,
+                                : (isDark ? AppColors.darkBorder : AppColors.lightBorder),
+                            width: 2,
+                          ),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Center(
+                          child: Text(
+                            'Running',
+                            style: TextStyle(
+                              color: formState.machineStatus
+                                  ? AppColors.success
+                                  : (isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary),
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
                       ),
@@ -503,29 +750,34 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: GestureDetector(
-                    onTap: () => ref.read(logFormProvider.notifier).setMachineStatus(false),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      decoration: BoxDecoration(
-                        color: !formState.machineStatus
-                            ? AppColors.error.withValues(alpha: 0.15)
-                            : Colors.transparent,
-                        border: Border.all(
+                    onTap: formState.isViewMode
+                        ? null
+                        : () => ref.read(logFormProvider.notifier).setMachineStatus(false),
+                    child: Opacity(
+                      opacity: formState.isViewMode ? 0.75 : 1.0,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        decoration: BoxDecoration(
                           color: !formState.machineStatus
-                              ? AppColors.error
-                              : (isDark ? AppColors.darkBorder : AppColors.lightBorder),
-                          width: 2,
-                        ),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Center(
-                        child: Text(
-                          'Stopped',
-                          style: TextStyle(
+                              ? AppColors.error.withValues(alpha: 0.15)
+                              : Colors.transparent,
+                          border: Border.all(
                             color: !formState.machineStatus
                                 ? AppColors.error
-                                : (isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary),
-                            fontWeight: FontWeight.bold,
+                                : (isDark ? AppColors.darkBorder : AppColors.lightBorder),
+                            width: 2,
+                          ),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Center(
+                          child: Text(
+                            'Stopped',
+                            style: TextStyle(
+                              color: !formState.machineStatus
+                                  ? AppColors.error
+                                  : (isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary),
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
                       ),
@@ -541,11 +793,16 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
               TextFormField(
                 controller: _offNoteController,
                 maxLines: 3,
-                decoration: const InputDecoration(
+                enabled: !formState.isViewMode,
+                decoration: InputDecoration(
                   labelText: 'Downtime reason',
                   hintText: 'Describe why the machine is stopped',
-                  border: OutlineInputBorder(),
+                  border: const OutlineInputBorder(),
                   alignLabelWithHint: true,
+                  filled: formState.isViewMode,
+                  fillColor: formState.isViewMode
+                      ? (isDark ? AppColors.darkSurfaceVariant : Colors.grey.shade100)
+                      : null,
                 ),
                 onChanged: (text) => ref.read(logFormProvider.notifier).setOffNote(text),
               ),
@@ -560,6 +817,10 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
 
   Widget _buildProductCard(BuildContext context, LogFormState formState, bool isDark) {
     final productsVal = ref.watch(productListProvider);
+
+    final viewFillColor = isDark
+        ? AppColors.darkSurfaceVariant
+        : Colors.grey.shade100;
 
     return Card(
       elevation: 0,
@@ -585,23 +846,28 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
             ),
             const SizedBox(height: 16),
 
-            // Dropdown Produk
+            // Dropdown Produk — disabled dalam View Mode
             productsVal.when(
               data: (list) => DropdownButtonFormField<ProductModel>(
                 initialValue: formState.selectedProduct,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Item name',
                   hintText: 'Select product',
-                  border: OutlineInputBorder(),
-                  contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                  border: const OutlineInputBorder(),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                  filled: formState.isViewMode,
+                  fillColor: formState.isViewMode ? viewFillColor : null,
                 ),
+                iconSize: formState.isViewMode ? 0 : 24,
                 items: list.map((p) {
                   return DropdownMenuItem<ProductModel>(
                     value: p,
                     child: Text(p.itemName),
                   );
                 }).toList(),
-                onChanged: (val) => ref.read(logFormProvider.notifier).setProduct(val),
+                onChanged: formState.isViewMode
+                    ? null
+                    : (val) => ref.read(logFormProvider.notifier).setProduct(val),
               ),
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (err, st) => Text('Error loading products: $err'),
@@ -682,6 +948,15 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
   // ─── Parameters Card ───────────────────────────────────────────────────────
 
   Widget _buildParametersCard(LogFormState formState, CalculationResult calc, bool isDark) {
+    // Field di-enabled jika: bukan View Mode DAN bukan IoT field
+    final bool iotFieldEnabled = !formState.isViewMode && !formState.isIotMode;
+    final bool manualFieldEnabled = !formState.isViewMode;
+
+    // Warna latar IoT field saat Edit mode
+    final iotFillColor = AppColors.primary.withValues(alpha: 0.07);
+    // Warna latar saat View mode
+    final viewFillColor = isDark ? AppColors.darkSurfaceVariant : Colors.grey.shade100;
+
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
@@ -712,16 +987,20 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
             ),
             const SizedBox(height: 16),
 
-            // Input RPM
+            // Input RPM — IoT: disabled, View: disabled + abu-abu
             TextFormField(
               controller: _rpmController,
-              enabled: !formState.isIotMode,
+              enabled: iotFieldEnabled,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               decoration: InputDecoration(
                 labelText: 'RPM',
                 hintText: 'Enter RPM value',
                 border: const OutlineInputBorder(),
                 helperText: formState.isIotMode ? 'Auto-filled by IoT sensor' : null,
+                filled: formState.isViewMode || formState.isIotMode,
+                fillColor: formState.isViewMode
+                    ? viewFillColor
+                    : (formState.isIotMode ? iotFillColor : null),
               ),
               onChanged: (text) =>
                   ref.read(logFormProvider.notifier).setRpm(double.tryParse(text)),
@@ -733,16 +1012,20 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
             ),
             const SizedBox(height: 16),
 
-            // Input Line Speed
+            // Input Line Speed — IoT: disabled, View: disabled + abu-abu
             TextFormField(
               controller: _lineSpeedController,
-              enabled: !formState.isIotMode,
+              enabled: iotFieldEnabled,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               decoration: InputDecoration(
                 labelText: 'Line speed (m/min)',
                 hintText: 'Enter line speed',
                 border: const OutlineInputBorder(),
                 helperText: formState.isIotMode ? 'Auto-filled by IoT sensor' : null,
+                filled: formState.isViewMode || formState.isIotMode,
+                fillColor: formState.isViewMode
+                    ? viewFillColor
+                    : (formState.isIotMode ? iotFillColor : null),
               ),
               onChanged: (text) =>
                   ref.read(logFormProvider.notifier).setLineSpeed(double.tryParse(text)),
@@ -754,14 +1037,17 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
             ),
             const SizedBox(height: 16),
 
-            // Input Blower Hz (Selalu aktif / diisi manual)
+            // Input Blower Hz (Manual field — hanya View Mode yang disable)
             TextFormField(
               controller: _blowerController,
+              enabled: manualFieldEnabled,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: 'Blower (Hz)',
                 hintText: 'Enter blower frequency',
-                border: OutlineInputBorder(),
+                border: const OutlineInputBorder(),
+                filled: formState.isViewMode,
+                fillColor: formState.isViewMode ? viewFillColor : null,
               ),
               onChanged: (text) =>
                   ref.read(logFormProvider.notifier).setBlowerHz(double.tryParse(text)),
@@ -773,14 +1059,17 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
             ),
             const SizedBox(height: 16),
 
-            // Input Stabilizer Size
+            // Input Stabilizer Size (Manual field)
             TextFormField(
               controller: _stabilizerController,
+              enabled: manualFieldEnabled,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: 'Stabilizer size (mm)',
                 hintText: 'Leave empty to use die head default',
-                border: OutlineInputBorder(),
+                border: const OutlineInputBorder(),
+                filled: formState.isViewMode,
+                fillColor: formState.isViewMode ? viewFillColor : null,
               ),
               onChanged: (text) =>
                   ref.read(logFormProvider.notifier).setStabilizerSize(double.tryParse(text)),
@@ -797,6 +1086,10 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
     if (formState.selectedMachine == null) return const SizedBox.shrink();
 
     final heatersVal = ref.watch(activeHeatersProvider(formState.selectedMachine!.id));
+
+    final bool heaterEnabled = !formState.isViewMode && !formState.isIotMode;
+    final iotFillColor = AppColors.primary.withValues(alpha: 0.07);
+    final viewFillColor = isDark ? AppColors.darkSurfaceVariant : Colors.grey.shade100;
 
     return Card(
       elevation: 0,
@@ -856,7 +1149,7 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
 
                     return TextFormField(
                       controller: controller,
-                      enabled: !formState.isIotMode,
+                      enabled: heaterEnabled,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
                       decoration: InputDecoration(
                         labelText: h.zoneName,
@@ -864,6 +1157,10 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
                         border: const OutlineInputBorder(),
                         contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                         helperText: formState.isIotMode ? 'Auto' : null,
+                        filled: formState.isViewMode || formState.isIotMode,
+                        fillColor: formState.isViewMode
+                            ? viewFillColor
+                            : (formState.isIotMode ? iotFillColor : null),
                       ),
                       onChanged: (text) {
                         final val = double.tryParse(text);
@@ -977,6 +1274,7 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
 
   // ─── Submit Button ─────────────────────────────────────────────────────────
 
+  /// Tombol Save data — hanya muncul dalam Input/Edit Mode (tersembunyi di View Mode).
   Widget _buildSubmitButton(LogFormState formState) {
     return SizedBox(
       width: double.infinity,
