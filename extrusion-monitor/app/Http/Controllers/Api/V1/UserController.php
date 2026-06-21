@@ -59,9 +59,8 @@ class UserController extends Controller
     {
         $user = User::create([
             'name'            => $request->name,
-            'email'           => $request->email,
-            'password'        => Hash::make($request->password),
             'operator_number' => $request->operator_number,
+            'password'        => Hash::make($request->password),
             'role'            => $request->role,
             'date_joined'     => $request->date_joined,
             'is_active'       => $request->boolean('is_active', true),
@@ -85,7 +84,6 @@ class UserController extends Controller
 
         $user->update($request->only([
             'name',
-            'email',
             'operator_number',
             'role',
             'date_joined',
@@ -188,7 +186,6 @@ class UserController extends Controller
         return [
             'id'              => $user->id,
             'name'            => $user->name,
-            'email'           => $user->email,
             'operator_number' => $user->operator_number,
             'role'            => $user->role,
             'date_joined'     => $user->date_joined?->toDateString(),

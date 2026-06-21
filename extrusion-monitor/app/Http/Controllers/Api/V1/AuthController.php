@@ -19,12 +19,12 @@ class AuthController extends Controller
      */
     public function login(LoginRequest $request): JsonResponse
     {
-        $user = User::where('email', $request->email)->first();
+        $user = User::where('operator_number', $request->operator_number)->first();
 
         // Cek kredensial
         if (!$user || !Hash::check($request->password, $user->password)) {
             return response()->json([
-                'message' => 'Invalid email or password.',
+                'message' => 'Invalid operator number or password.',
             ], 401);
         }
 

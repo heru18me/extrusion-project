@@ -3,7 +3,6 @@
 namespace App\Http\Requests\User;
 
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rules\Password;
 
 class StoreUserRequest extends FormRequest
 {
@@ -16,9 +15,8 @@ class StoreUserRequest extends FormRequest
     {
         return [
             'name'            => 'required|string|max:255',
-            'email'           => 'required|email|unique:users,email',
-            'password'        => ['required', 'confirmed', Password::min(8)->letters()->numbers()],
-            'operator_number' => 'nullable|string|max:20|unique:users,operator_number',
+            'operator_number' => 'required|string|max:20|unique:users,operator_number',
+            'password'        => 'required|string|min:6',
             'role'            => 'required|in:admin,operator',
             'date_joined'     => 'nullable|date',
             'is_active'       => 'sometimes|boolean',
@@ -29,12 +27,10 @@ class StoreUserRequest extends FormRequest
     {
         return [
             'name.required'            => 'Full name is required.',
-            'email.required'           => 'Email is required.',
-            'email.unique'             => 'Email already exists.',
-            'password.required'        => 'Password is required.',
-            'password.confirmed'       => 'Password confirmation does not match.',
-            'password.min'             => 'Password must be at least 8 characters with letters and numbers.',
+            'operator_number.required' => 'Operator number is required.',
             'operator_number.unique'   => 'Operator number already exists.',
+            'password.required'        => 'Password is required.',
+            'password.min'             => 'Password must be at least 6 characters.',
             'role.required'            => 'Role is required.',
             'role.in'                  => 'Role must be admin or operator.',
         ];

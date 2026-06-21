@@ -18,8 +18,7 @@ class UpdateUserRequest extends FormRequest
 
         return [
             'name'            => 'sometimes|string|max:255',
-            'email'           => ['sometimes', 'email', Rule::unique('users', 'email')->ignore($userId)],
-            'operator_number' => ['sometimes', 'nullable', 'string', 'max:20', Rule::unique('users', 'operator_number')->ignore($userId)],
+            'operator_number' => ['sometimes', 'required', 'string', 'max:20', Rule::unique('users', 'operator_number')->ignore($userId)],
             'role'            => 'sometimes|in:admin,operator',
             'date_joined'     => 'sometimes|nullable|date',
         ];
@@ -28,9 +27,9 @@ class UpdateUserRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'email.unique'           => 'Email already exists.',
-            'operator_number.unique' => 'Operator number already exists.',
-            'role.in'                => 'Role must be admin or operator.',
+            'operator_number.required' => 'Operator number is required.',
+            'operator_number.unique'   => 'Operator number already exists.',
+            'role.in'                  => 'Role must be admin or operator.',
         ];
     }
 }

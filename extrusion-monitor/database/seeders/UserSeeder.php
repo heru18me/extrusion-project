@@ -10,61 +10,58 @@ class UserSeeder extends Seeder
 {
     /**
      * Run the database seeds.
-     * 6 users: 1 admin + 5 operator. Password semua: Password123
+     *
+     * 6 users: 1 admin + 5 operator.
+     * Password semua: ext123
+     * operator_number disimpan sebagai STRING — leading zeros terjaga.
      */
     public function run(): void
     {
         $users = [
             [
-                'name'            => 'Super Admin',
-                'email'           => 'admin@extrusion.com',
-                'password'        => Hash::make('Password123'),
-                'operator_number' => null,
+                'name'            => 'Heru Gunawan',
+                'operator_number' => '0000', // string — leading zeros preserved
+                'password'        => Hash::make('ext123'),
                 'role'            => 'admin',
                 'date_joined'     => '2022-01-01',
                 'is_active'       => true,
             ],
             [
-                'name'            => 'Ahmad Fauzi',
-                'email'           => 'ahmad@extrusion.com',
-                'password'        => Hash::make('Password123'),
-                'operator_number' => 'OP001',
+                'name'            => 'Nafsiah',
+                'operator_number' => '849',
+                'password'        => Hash::make('ext123'),
                 'role'            => 'operator',
                 'date_joined'     => '2023-01-15',
                 'is_active'       => true,
             ],
             [
                 'name'            => 'Budi Santoso',
-                'email'           => 'budi@extrusion.com',
-                'password'        => Hash::make('Password123'),
-                'operator_number' => 'OP002',
+                'operator_number' => '1001',
+                'password'        => Hash::make('ext123'),
                 'role'            => 'operator',
                 'date_joined'     => '2023-03-10',
                 'is_active'       => true,
             ],
             [
                 'name'            => 'Candra Wijaya',
-                'email'           => 'candra@extrusion.com',
-                'password'        => Hash::make('Password123'),
-                'operator_number' => 'OP003',
+                'operator_number' => '1102',
+                'password'        => Hash::make('ext123'),
                 'role'            => 'operator',
                 'date_joined'     => '2023-06-01',
                 'is_active'       => true,
             ],
             [
                 'name'            => 'Deni Kurniawan',
-                'email'           => 'deni@extrusion.com',
-                'password'        => Hash::make('Password123'),
-                'operator_number' => 'OP004',
+                'operator_number' => '1386',
+                'password'        => Hash::make('ext123'),
                 'role'            => 'operator',
                 'date_joined'     => '2024-01-20',
                 'is_active'       => true,
             ],
             [
-                'name'            => 'Eko Prasetyo',
-                'email'           => 'eko@extrusion.com',
-                'password'        => Hash::make('Password123'),
-                'operator_number' => 'OP005',
+                'name'            => 'Ahmad',
+                'operator_number' => '1431',
+                'password'        => Hash::make('ext123'),
                 'role'            => 'operator',
                 'date_joined'     => '2024-07-05',
                 'is_active'       => true,
@@ -75,6 +72,6 @@ class UserSeeder extends Seeder
             User::create($userData);
         }
 
-        $this->command->info('✅ UserSeeder: 6 users seeded (1 admin + 5 operator)');
+        $this->command->info('✅ UserSeeder: 6 users seeded (1 admin + 5 operator). Password: ext123');
     }
 }

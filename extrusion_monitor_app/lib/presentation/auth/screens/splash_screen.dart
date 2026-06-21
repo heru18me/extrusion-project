@@ -29,9 +29,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
       vsync: this,
       duration: const Duration(milliseconds: 800),
     );
-    _fadeAnimation = Tween<double>(begin: 0, end: 1).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOut),
-    );
+    _fadeAnimation = Tween<double>(
+      begin: 0,
+      end: 1,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOut));
     _controller.forward();
 
     // Jalankan pengecekan token dengan pembatasan waktu tunggu (timeout)
@@ -41,6 +42,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   }
 
   Future<void> _checkAuth() async {
+    // BUG 2: Ensure splash stays visible for at least 3 seconds
+    await Future.delayed(const Duration(seconds: 3));
+
     final box = Hive.box('auth_data');
     final String? token = box.get('token') as String?;
 
@@ -54,11 +58,13 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     // 3. Jika token ditemukan, panggil API /auth/me dengan pembatasan waktu
     try {
       final repo = ref.read(authRepositoryProvider);
-      
+
       // Batasi waktu tunggu maksimal 3 detik, jika terlampaui batalkan dengan TimeoutException
       final user = await Future.any([
         repo.getMe(),
-        Future.delayed(const Duration(seconds: 3)).then((_) => throw TimeoutException('Splash check timeout')),
+        Future.delayed(
+          const Duration(seconds: 3),
+        ).then((_) => throw TimeoutException('Splash check timeout')),
       ]);
 
       if (user == null) {
@@ -94,41 +100,67 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final footerColor = isDark ? Colors.white70 : Colors.black54;
+
     return Scaffold(
       backgroundColor: AppColors.primary,
-      body: FadeTransition(
-        opacity: _fadeAnimation,
-        child: const Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.factory_rounded, size: 72, color: Colors.white),
-              SizedBox(height: 24),
-              Text(
-                'Extrusion Monitor',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 26,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.5,
-                ),
+      body: Stack(
+        children: [
+          // ── Centered content ──────────────────────────────────────────
+          FadeTransition(
+            opacity: _fadeAnimation,
+            child: const Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.factory_rounded, size: 72, color: Colors.white),
+                  SizedBox(height: 24),
+                  Text(
+                    'ExtruVision',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 26,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                  SizedBox(height: 8),
+                  Text(
+                    'Loading...',
+                    style: TextStyle(color: Colors.white70, fontSize: 14),
+                  ),
+                  SizedBox(height: 40),
+                  CircularProgressIndicator(
+                    color: Colors.white,
+                    strokeWidth: 2,
+                  ),
+                ],
               ),
-              SizedBox(height: 8),
-              Text(
-                'Loading...',
-                style: TextStyle(
-                  color: Colors.white70,
-                  fontSize: 14,
-                ),
-              ),
-              SizedBox(height: 40),
-              CircularProgressIndicator(
-                color: Colors.white,
-                strokeWidth: 2,
-              ),
-            ],
+            ),
           ),
-        ),
+
+          // ── Footer ────────────────────────────────────────────────────
+          Positioned(
+            bottom: 0,
+            left: 0,
+            right: 0,
+            child: SafeArea(
+              child: Padding(
+                padding: EdgeInsets.only(bottom: 16.0),
+                child: Text(
+                  'Developed by Heru Gunawan',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: footerColor,
+                    fontSize: 12.0,
+                    letterSpacing: 0.3,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

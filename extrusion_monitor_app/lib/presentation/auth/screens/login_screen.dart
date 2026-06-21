@@ -9,10 +9,10 @@ import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_text_field.dart';
 
 /// Login screen — per UI_TEXT.md:
-///   Title:    "Extrusion Monitor"
+///   Title:    "ExtruVision"
 ///   Subtitle: "Sign in to your account"
 ///   Button:   "Sign in" / "Signing in..."
-///   Errors:   "Invalid email or password"
+///   Errors:   "Invalid operator number or password"
 ///             "Too many attempts. Try again in 60 seconds"
 ///             "Unable to connect. Check your connection"
 class LoginScreen extends ConsumerStatefulWidget {
@@ -24,9 +24,11 @@ class LoginScreen extends ConsumerStatefulWidget {
 
 class _LoginScreenState extends ConsumerState<LoginScreen>
     with SingleTickerProviderStateMixin {
-  final _emailController = TextEditingController();
+  // CRITICAL: store as String, never parse to int
+  // Leading zeros (e.g. '0000') must be preserved
+  final _operatorNumberController = TextEditingController();
   final _passwordController = TextEditingController();
-  final _emailFocus = FocusNode();
+  final _operatorNumberFocus = FocusNode();
   final _passwordFocus = FocusNode();
 
   late AnimationController _animController;
@@ -51,20 +53,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
 
   @override
   void dispose() {
-    _emailController.dispose();
+    _operatorNumberController.dispose();
     _passwordController.dispose();
-    _emailFocus.dispose();
+    _operatorNumberFocus.dispose();
     _passwordFocus.dispose();
     _animController.dispose();
     super.dispose();
   }
 
   void _submit() {
-    final email = _emailController.text.trim();
+    // Use .text directly — do NOT use int.parse()
+    // Preserves leading zeros: '0000' stays '0000'
+    final operatorNumber = _operatorNumberController.text.trim();
     final password = _passwordController.text;
-    if (email.isEmpty || password.isEmpty) return;
+    if (operatorNumber.isEmpty || password.isEmpty) return;
 
-    ref.read(authProvider.notifier).login(email, password);
+    ref.read(authProvider.notifier).login(operatorNumber, password);
   }
 
   @override
@@ -125,7 +129,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                     ),
                     const SizedBox(height: 12),
                     const Text(
-                      'Extrusion Monitor',
+                      'ExtruVision',
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 24,
@@ -164,79 +168,97 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                     AppSizes.spaceM,
                     AppSizes.spaceXXL,
                   ),
-                  child: Card(
-                    elevation: 8,
-                    shadowColor: AppColors.primary.withValues(alpha: 0.15),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(AppSizes.spaceXL),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          // ── Error banner ──────────────────────────────
-                          if (auth.errorMessage != null) ...[
-                            _ErrorBanner(message: auth.errorMessage!),
-                            const SizedBox(height: AppSizes.spaceM),
-                          ],
+                  child: Column(
+                    children: [
+                      Card(
+                        elevation: 8,
+                        shadowColor: AppColors.primary.withValues(alpha: 0.15),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(AppSizes.spaceXL),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              // ── Error banner ──────────────────────────────
+                              if (auth.errorMessage != null) ...[
+                                _ErrorBanner(message: auth.errorMessage!),
+                                const SizedBox(height: AppSizes.spaceM),
+                              ],
 
-                          // ── Email ─────────────────────────────────────
-                          AppTextField(
-                            label: 'Email',
-                            hint: 'Enter your email',
-                            controller: _emailController,
-                            keyboardType: TextInputType.emailAddress,
-                            textInputAction: TextInputAction.next,
-                            prefixIcon: Icons.email_outlined,
-                            focusNode: _emailFocus,
-                            enabled: !auth.isLoading,
-                            onSubmitted: (_) =>
-                                FocusScope.of(context).requestFocus(_passwordFocus),
-                          ),
-
-                          const SizedBox(height: AppSizes.spaceM),
-
-                          // ── Password ──────────────────────────────────
-                          AppTextField(
-                            label: 'Password',
-                            hint: 'Enter your password',
-                            controller: _passwordController,
-                            obscureText: true,
-                            textInputAction: TextInputAction.done,
-                            prefixIcon: Icons.lock_outline,
-                            focusNode: _passwordFocus,
-                            enabled: !auth.isLoading,
-                            onSubmitted: (_) => _submit(),
-                          ),
-
-                          const SizedBox(height: AppSizes.spaceXL),
-
-                          // ── Sign in button ────────────────────────────
-                          AppButton(
-                            label: 'Sign in',
-                            loadingLabel: 'Signing in...',
-                            isLoading: auth.isLoading,
-                            onPressed: _submit,
-                          ),
-
-                          const SizedBox(height: AppSizes.spaceM),
-
-                          // ── Theme toggle ──────────────────────────────
-                          Center(
-                            child: TextButton.icon(
-                              onPressed: () =>
-                                  ref.read(themeProvider.notifier).toggle(),
-                              icon: Icon(
-                                isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
-                                size: 18,
+                              // ── Operator Number ────────────────────────────
+                              AppTextField(
+                                label: 'Operator number',
+                                hint: 'Enter your operator number',
+                                controller: _operatorNumberController,
+                                // TextInputType.number shows numeric keyboard
+                                // but the value is always stored as String
+                                keyboardType: TextInputType.number,
+                                textInputAction: TextInputAction.next,
+                                prefixIcon: Icons.badge_outlined,
+                                focusNode: _operatorNumberFocus,
+                                enabled: !auth.isLoading,
+                                onSubmitted: (_) =>
+                                    FocusScope.of(context).requestFocus(_passwordFocus),
                               ),
-                              label: Text(isDark ? 'Light mode' : 'Dark mode'),
-                            ),
+
+                              const SizedBox(height: AppSizes.spaceM),
+
+                              // ── Password ──────────────────────────────────
+                              AppTextField(
+                                label: 'Password',
+                                hint: 'Enter your password',
+                                controller: _passwordController,
+                                obscureText: true,
+                                textInputAction: TextInputAction.done,
+                                prefixIcon: Icons.lock_outline,
+                                focusNode: _passwordFocus,
+                                enabled: !auth.isLoading,
+                                onSubmitted: (_) => _submit(),
+                              ),
+
+                              const SizedBox(height: AppSizes.spaceXL),
+
+                              // ── Sign in button ────────────────────────────
+                              AppButton(
+                                label: 'Sign in',
+                                loadingLabel: 'Signing in...',
+                                isLoading: auth.isLoading,
+                                onPressed: _submit,
+                              ),
+
+                              const SizedBox(height: AppSizes.spaceM),
+
+                              // ── Theme toggle ──────────────────────────────
+                              Center(
+                                child: TextButton.icon(
+                                  onPressed: () =>
+                                      ref.read(themeProvider.notifier).toggle(),
+                                  icon: Icon(
+                                    isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+                                    size: 18,
+                                  ),
+                                  label: Text(isDark ? 'Light mode' : 'Dark mode'),
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
-                    ),
+
+                      // ── Footer ────────────────────────────────────────────
+                      const SizedBox(height: AppSizes.spaceXL),
+                      Text(
+                        'Developed by Heru Gunawan',
+                        style: TextStyle(
+                          fontSize: 12.0,
+                          color: isDark ? Colors.white70 : Colors.black54,
+                          letterSpacing: 0.3,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
                   ),
                 ),
               ),

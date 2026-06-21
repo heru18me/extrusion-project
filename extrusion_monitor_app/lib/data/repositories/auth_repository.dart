@@ -24,10 +24,13 @@ class AuthRepository {
   ///
   /// On success, persists [token] and [user] to Hive and returns the user.
   /// Throws [DioException] on network or server errors (caller handles 401/429).
-  Future<UserModel> login(String email, String password) async {
+  ///
+  /// IMPORTANT: [operatorNumber] is passed as String — never parse to int.
+  /// Leading zeros must be preserved (e.g. '0000' stays '0000').
+  Future<UserModel> login(String operatorNumber, String password) async {
     final response = await _dio.post(
       ApiEndpoints.login,
-      data: {'email': email, 'password': password},
+      data: {'operator_number': operatorNumber, 'password': password},
     );
 
     final responseData = response.data as Map<String, dynamic>;

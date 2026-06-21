@@ -26,19 +26,19 @@ class ExportAndAuthTest extends TestCase
         parent::setUp();
 
         $this->admin = User::create([
-            'name' => 'Admin User',
-            'email' => 'admin@example.com',
-            'password' => bcrypt('password123'),
-            'role' => 'admin',
-            'is_active' => true,
+            'name'            => 'Admin User',
+            'operator_number' => '0001',
+            'password'        => bcrypt('ext123'),
+            'role'            => 'admin',
+            'is_active'       => true,
         ]);
 
         $this->operator = User::create([
-            'name' => 'Operator User',
-            'email' => 'operator@example.com',
-            'password' => bcrypt('password123'),
-            'role' => 'operator',
-            'is_active' => true,
+            'name'            => 'Operator User',
+            'operator_number' => '0002',
+            'password'        => bcrypt('ext123'),
+            'role'            => 'operator',
+            'is_active'       => true,
         ]);
 
         $this->machine = Machine::create([

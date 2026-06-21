@@ -18,9 +18,8 @@ class User extends Authenticatable
      */
     protected $fillable = [
         'name',
-        'email',
-        'password',
         'operator_number',
+        'password',
         'role',
         'date_joined',
         'is_active',
@@ -44,10 +43,9 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return [
-            'email_verified_at' => 'datetime',
-            'password'          => 'hashed',
-            'date_joined'       => 'date',
-            'is_active'         => 'boolean',
+            'password'    => 'hashed',
+            'date_joined' => 'date',
+            'is_active'   => 'boolean',
         ];
     }
 

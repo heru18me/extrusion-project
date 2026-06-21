@@ -79,11 +79,11 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   /// POST /api/v1/auth/login
-  Future<void> login(String email, String password) async {
+  Future<void> login(String operatorNumber, String password) async {
     state = state.copyWith(isLoading: true, clearError: true);
 
     try {
-      final user = await _repo.login(email, password);
+      final user = await _repo.login(operatorNumber, password);
       final token = _repo.cachedToken!;
       state = state.copyWith(isLoading: false, user: user, token: token);
     } on DioException catch (e) {
@@ -91,7 +91,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
       String message;
 
       if (statusCode == 401 || statusCode == 422) {
-        message = 'Invalid email or password';
+        message = 'Invalid operator number or password';
       } else if (statusCode == 429) {
         message = 'Too many attempts. Try again in 60 seconds';
       } else if (e.type == DioExceptionType.connectionError ||

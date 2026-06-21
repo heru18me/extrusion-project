@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../providers/auth_provider.dart';
@@ -206,13 +207,6 @@ class _OperatorUserScreenState extends ConsumerState<OperatorUserScreen> {
               label: 'Full name',
               value: user?.name ?? '—',
             ),
-            const Divider(height: 24),
-            _buildInfoRow(
-              isDark,
-              icon: Icons.email_outlined,
-              label: 'Email',
-              value: user?.email ?? '—',
-            ),
             if (user?.operatorNumber != null) ...[
               const Divider(height: 24),
               _buildInfoRow(
@@ -376,9 +370,10 @@ class _OperatorUserScreenState extends ConsumerState<OperatorUserScreen> {
               ),
             ],
           ),
-        ).then((confirmed) {
+        ).then((confirmed) async {
           if (confirmed == true && mounted) {
-            ref.read(authProvider.notifier).logout();
+            await ref.read(authProvider.notifier).logout();
+            if (mounted) context.go('/');
           }
         });
       },

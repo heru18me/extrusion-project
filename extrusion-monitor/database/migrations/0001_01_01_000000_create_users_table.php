@@ -14,10 +14,8 @@ return new class extends Migration
         Schema::create('users', function (Blueprint $table) {
             $table->id();
             $table->string('name');
-            $table->string('email')->unique();
-            $table->timestamp('email_verified_at')->nullable();
-            $table->string('password'); // bcrypt, min 8 char
-            $table->string('operator_number')->unique()->nullable();
+            $table->string('operator_number')->unique(); // login identifier, string to preserve leading zeros
+            $table->string('password'); // bcrypt, min 6 char
             $table->enum('role', ['admin', 'operator'])->default('operator');
             $table->date('date_joined')->nullable();
             $table->boolean('is_active')->default(true);

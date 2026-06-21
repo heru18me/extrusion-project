@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../providers/auth_provider.dart';
+import '../router/app_router.dart';
 
 /// Observes [AppLifecycleState] changes to start/cancel the session lock timer.
 ///
@@ -29,6 +30,8 @@ class SessionLockService with WidgetsBindingObserver {
         break;
       case AppLifecycleState.resumed:
         _cancelTimer();
+        // BUG 2: restart app from splash screen when resumed
+        _ref.read(appRouterProvider).go('/');
         break;
       default:
         break;

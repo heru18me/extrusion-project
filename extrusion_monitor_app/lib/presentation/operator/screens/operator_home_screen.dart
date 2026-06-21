@@ -212,29 +212,38 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
       backgroundColor: isDark ? AppColors.darkBackground : AppColors.lightBackground,
       // Bottom navigation bar untuk navigasi operator
       bottomNavigationBar: BottomNavigationBar(
-        currentIndex: 0, // Tab Home selalu aktif di halaman ini
+        currentIndex: 0, // Tab My Profile selalu aktif secara default saat di home
         selectedItemColor: AppColors.primary,
         unselectedItemColor:
             isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
         backgroundColor:
             isDark ? AppColors.darkSurface : AppColors.lightSurface,
         type: BottomNavigationBarType.fixed,
-        onTap: (index) {
-          if (index == 1) {
-            // Navigasi ke halaman profil operator
+        onTap: (index) async {
+          if (index == 0) {
             context.push('/operator/profile');
+          } else if (index == 1) {
+            context.push('/about');
+          } else if (index == 2) {
+            await ref.read(authProvider.notifier).logout();
+            if (context.mounted) context.go('/');
           }
         },
         items: const [
           BottomNavigationBarItem(
-            icon: Icon(Icons.home_outlined),
-            activeIcon: Icon(Icons.home),
-            label: 'Home',
-          ),
-          BottomNavigationBarItem(
             icon: Icon(Icons.person_outline),
             activeIcon: Icon(Icons.person),
             label: 'My profile',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.info_outline),
+            activeIcon: Icon(Icons.info),
+            label: 'About',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.logout),
+            activeIcon: Icon(Icons.logout),
+            label: 'Sign out',
           ),
         ],
       ),
@@ -355,7 +364,7 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               const Text(
-                'Extrusion Monitor',
+                'ExtruVision',
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 22,
@@ -376,7 +385,10 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
                   IconButton(
                     icon: const Icon(Icons.logout, color: Colors.white),
                     tooltip: 'Sign out',
-                    onPressed: () => ref.read(authProvider.notifier).logout(),
+                    onPressed: () async {
+                      await ref.read(authProvider.notifier).logout();
+                      if (context.mounted) context.go('/');
+                    },
                   ),
                 ],
               ),
@@ -394,8 +406,8 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
             ),
             const SizedBox(height: 4),
             Text(
-              user.operatorNumber != null
-                  ? 'Operator ID: ${user.operatorNumber}'
+              user.operatorNumber.isNotEmpty
+                  ? user.operatorNumber
                   : 'Role: ${user.role}',
               style: TextStyle(
                 color: Colors.white.withValues(alpha: 0.8),
