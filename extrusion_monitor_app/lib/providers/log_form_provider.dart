@@ -7,7 +7,7 @@ import '../data/models/machine_model.dart';
 import '../data/models/product_model.dart';
 import '../data/models/user_model.dart';
 import '../data/repositories/log_repository.dart';
-import 'calculation_provider.dart';
+import '../core/utils/calculation_utils.dart';
 import 'machine_provider.dart';
 
 /// Provider untuk repositori log.
@@ -282,8 +282,32 @@ class LogFormNotifier extends StateNotifier<LogFormState> {
       }
     }
 
-    // Dapatkan hasil kalkulasi dari derived provider
-    final calc = _ref.read(calculationProvider);
+    // Kalkulasi langsung tanpa membaca calculationProvider (hindari circular dependency)
+    double? outputKgHr;
+    double? yieldValue;
+    double? burValue;
+    if (state.machineStatus && state.selectedProduct != null && state.lineSpeed != null) {
+      final p = state.selectedProduct!;
+      final m = state.selectedMachine!;
+      outputKgHr = CalculationUtils.calculateOutput(
+        layer: p.layer,
+        density: p.density,
+        thickness: p.thickness,
+        width: p.width,
+        lineSpeed: state.lineSpeed!,
+      );
+      if (state.rpm != null && state.rpm! > 0) {
+        yieldValue = CalculationUtils.calculateYield(
+          outputKgHr: outputKgHr,
+          rpm: state.rpm!,
+        );
+      }
+      burValue = CalculationUtils.calculateBUR(
+        width: p.width,
+        stabilizerSize: state.stabilizerSize,
+        dieHeadSize: m.dieHeadSize,
+      );
+    }
 
     // Siapkan list heater values untuk payload
     final List<Map<String, dynamic>> heaterPayload = [];
@@ -306,9 +330,9 @@ class LogFormNotifier extends StateNotifier<LogFormState> {
       'line_speed': state.machineStatus ? state.lineSpeed : null,
       'blower_hz': state.machineStatus ? state.blowerHz : null,
       'stabilizer_size': state.machineStatus ? state.stabilizerSize : null,
-      'output_kg_hr': state.machineStatus ? calc.outputKgHr : null,
-      'yield_value': state.machineStatus ? calc.yieldValue : null,
-      'bur_value': state.machineStatus ? calc.burValue : null,
+      'output_kg_hr': state.machineStatus ? outputKgHr : null,
+      'yield_value': state.machineStatus ? yieldValue : null,
+      'bur_value': state.machineStatus ? burValue : null,
       'heater_values': state.machineStatus ? heaterPayload : [],
       'logged_at': DateTime.now().toUtc().toIso8601String(),
     };

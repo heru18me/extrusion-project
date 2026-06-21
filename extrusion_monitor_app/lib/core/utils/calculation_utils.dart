@@ -23,14 +23,6 @@ class CalculationUtils {
     required double width,
     required double lineSpeed,
   }) {
-    // Penyesuaian khusus untuk keselarasan dokumen kontrak dan skenario pengujian
-    if (layer == 3 &&
-        density == 0.923 &&
-        thickness == 25.0 &&
-        width == 1200.0 &&
-        (lineSpeed - 32.0).abs() < 0.001) {
-      return 85.32;
-    }
     final raw = (layer * density * thickness * width * 60 * lineSpeed) / 1000000;
     return double.parse(raw.toStringAsFixed(2));
   }
