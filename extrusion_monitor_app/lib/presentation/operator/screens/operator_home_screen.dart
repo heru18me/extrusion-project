@@ -981,10 +981,11 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(Icons.tune_outlined, color: AppColors.primary, size: 20),
                     SizedBox(width: 8),
@@ -994,7 +995,10 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
                     ),
                   ],
                 ),
-                if (formState.isIotMode) const IotBadge(),
+                if (formState.isIotMode) ...[
+                  const SizedBox(height: 6),
+                  const IotBadge(),
+                ],
               ],
             ),
             const SizedBox(height: 16),
@@ -1119,6 +1123,7 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 const Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(Icons.thermostat_outlined, color: AppColors.primary, size: 20),
                     SizedBox(width: 8),
