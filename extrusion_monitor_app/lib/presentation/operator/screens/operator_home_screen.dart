@@ -578,11 +578,6 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
     final operatorsVal = ref.watch(operatorListProvider);
     final machinesVal = ref.watch(machineListProvider);
 
-    // Dalam View Mode, warna latar field sedikit abu-abu
-    final viewFillColor = isDark
-        ? AppColors.darkSurfaceVariant
-        : Colors.grey.shade100;
-
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
@@ -611,29 +606,19 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
             ),
             const SizedBox(height: 16),
 
-            // Dropdown Operator — disabled dalam View Mode
             operatorsVal.when(
-              data: (list) => DropdownButtonFormField<UserModel>(
-                initialValue: formState.selectedOperator,
-                decoration: InputDecoration(
-                  labelText: 'Operator',
-                  hintText: 'Select operator',
-                  border: const OutlineInputBorder(),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                  filled: formState.isViewMode,
-                  fillColor: formState.isViewMode ? viewFillColor : null,
-                ),
-                // iconSize: 0 menyembunyikan panah dropdown di View Mode
-                iconSize: formState.isViewMode ? 0 : 24,
-                items: list.map((op) {
-                  return DropdownMenuItem<UserModel>(
-                    value: op,
-                    child: Text(op.name),
-                  );
-                }).toList(),
-                onChanged: formState.isViewMode
-                    ? null
-                    : (val) => ref.read(logFormProvider.notifier).setOperator(val),
+              data: (list) => _SearchableDropdown<UserModel>(
+                label: 'Operator',
+                hint: 'Select operator',
+                selectedText: formState.selectedOperator?.name,
+                items: list,
+                itemLabel: (op) => op.name,
+                itemSearchKeys: (op) => [op.name, op.operatorNumber],
+                itemSubtitle: (op) => op.operatorNumber,
+                onSelected: (val) =>
+                    ref.read(logFormProvider.notifier).setOperator(val),
+                isViewMode: formState.isViewMode,
+                isDark: isDark,
               ),
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (err, st) => Text('Error loading operators: $err'),
@@ -649,7 +634,9 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
                 border: const OutlineInputBorder(),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                 filled: formState.isViewMode,
-                fillColor: formState.isViewMode ? viewFillColor : null,
+                fillColor: formState.isViewMode
+                    ? (isDark ? AppColors.darkSurfaceVariant : Colors.grey.shade100)
+                    : null,
               ),
               iconSize: formState.isViewMode ? 0 : 24,
               items: const [
@@ -668,28 +655,18 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
             ),
             const SizedBox(height: 16),
 
-            // Dropdown Mesin — disabled dalam View Mode
             machinesVal.when(
-              data: (list) => DropdownButtonFormField<MachineModel>(
-                initialValue: formState.selectedMachine,
-                decoration: InputDecoration(
-                  labelText: 'Machine',
-                  hintText: 'Select machine',
-                  border: const OutlineInputBorder(),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                  filled: formState.isViewMode,
-                  fillColor: formState.isViewMode ? viewFillColor : null,
-                ),
-                iconSize: formState.isViewMode ? 0 : 24,
-                items: list.map((m) {
-                  return DropdownMenuItem<MachineModel>(
-                    value: m,
-                    child: Text(m.machineNumber),
-                  );
-                }).toList(),
-                onChanged: formState.isViewMode
-                    ? null
-                    : (val) => ref.read(logFormProvider.notifier).setMachine(val),
+              data: (list) => _SearchableDropdown<MachineModel>(
+                label: 'Machine',
+                hint: 'Select machine',
+                selectedText: formState.selectedMachine?.machineNumber,
+                items: list,
+                itemLabel: (m) => m.machineNumber,
+                itemSearchKeys: (m) => [m.machineNumber],
+                onSelected: (val) =>
+                    ref.read(logFormProvider.notifier).setMachine(val),
+                isViewMode: formState.isViewMode,
+                isDark: isDark,
               ),
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (err, st) => Text('Error loading machines: $err'),
@@ -849,10 +826,6 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
   Widget _buildProductCard(BuildContext context, LogFormState formState, bool isDark) {
     final productsVal = ref.watch(productListProvider);
 
-    final viewFillColor = isDark
-        ? AppColors.darkSurfaceVariant
-        : Colors.grey.shade100;
-
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
@@ -877,28 +850,18 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
             ),
             const SizedBox(height: 16),
 
-            // Dropdown Produk — disabled dalam View Mode
             productsVal.when(
-              data: (list) => DropdownButtonFormField<ProductModel>(
-                initialValue: formState.selectedProduct,
-                decoration: InputDecoration(
-                  labelText: 'Item name',
-                  hintText: 'Select product',
-                  border: const OutlineInputBorder(),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                  filled: formState.isViewMode,
-                  fillColor: formState.isViewMode ? viewFillColor : null,
-                ),
-                iconSize: formState.isViewMode ? 0 : 24,
-                items: list.map((p) {
-                  return DropdownMenuItem<ProductModel>(
-                    value: p,
-                    child: Text(p.itemName),
-                  );
-                }).toList(),
-                onChanged: formState.isViewMode
-                    ? null
-                    : (val) => ref.read(logFormProvider.notifier).setProduct(val),
+              data: (list) => _SearchableDropdown<ProductModel>(
+                label: 'Item name',
+                hint: 'Select product',
+                selectedText: formState.selectedProduct?.itemName,
+                items: list,
+                itemLabel: (p) => p.itemName,
+                itemSearchKeys: (p) => [p.itemName],
+                onSelected: (val) =>
+                    ref.read(logFormProvider.notifier).setProduct(val),
+                isViewMode: formState.isViewMode,
+                isDark: isDark,
               ),
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (err, st) => Text('Error loading products: $err'),
@@ -1354,6 +1317,193 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
                 fontWeight: FontWeight.w500,
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─── Searchable Dropdown Widget ───────────────────────────────────────────────
+
+class _SearchableDropdown<T> extends StatefulWidget {
+  const _SearchableDropdown({
+    super.key,
+    required this.label,
+    required this.hint,
+    required this.selectedText,
+    required this.items,
+    required this.itemLabel,
+    required this.itemSearchKeys,
+    required this.onSelected,
+    this.isViewMode = false,
+    this.isDark = false,
+    this.itemSubtitle,
+  });
+
+  final String label;
+  final String hint;
+  final String? selectedText;
+  final List<T> items;
+  final String Function(T) itemLabel;
+  final List<String> Function(T) itemSearchKeys;
+  final void Function(T) onSelected;
+  final bool isViewMode;
+  final bool isDark;
+  final String Function(T)? itemSubtitle;
+
+  @override
+  State<_SearchableDropdown<T>> createState() => _SearchableDropdownState<T>();
+}
+
+class _SearchableDropdownState<T> extends State<_SearchableDropdown<T>> {
+  Future<void> _openDropdown() async {
+    final renderBox = context.findRenderObject()! as RenderBox;
+    final offset = renderBox.localToGlobal(Offset.zero);
+    final size = renderBox.size;
+    final screenWidth = MediaQuery.of(context).size.width;
+
+    final result = await showMenu<T>(
+      context: context,
+      position: RelativeRect.fromLTRB(
+        offset.dx,
+        offset.dy + size.height,
+        screenWidth - offset.dx - size.width,
+        0,
+      ),
+      constraints: BoxConstraints(
+        minWidth: size.width,
+        maxWidth: size.width,
+        maxHeight: 320,
+      ),
+      items: [
+        _SearchMenuEntry<T>(
+          items: widget.items,
+          itemLabel: widget.itemLabel,
+          itemSearchKeys: widget.itemSearchKeys,
+          itemSubtitle: widget.itemSubtitle,
+        ),
+      ],
+    );
+
+    if (result != null && mounted) {
+      widget.onSelected(result);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final viewFillColor = widget.isDark
+        ? AppColors.darkSurfaceVariant
+        : Colors.grey.shade100;
+
+    return GestureDetector(
+      onTap: widget.isViewMode ? null : _openDropdown,
+      child: InputDecorator(
+        decoration: InputDecoration(
+          labelText: widget.label,
+          hintText: widget.hint,
+          border: const OutlineInputBorder(),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+          filled: widget.isViewMode,
+          fillColor: widget.isViewMode ? viewFillColor : null,
+          suffixIcon: widget.isViewMode
+              ? null
+              : const Icon(Icons.arrow_drop_down, color: Colors.grey),
+        ),
+        isEmpty: widget.selectedText == null,
+        child: Text(
+          widget.selectedText ?? '',
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 16),
+        ),
+      ),
+    );
+  }
+}
+
+// ─── Search Menu Entry ────────────────────────────────────────────────────────
+
+class _SearchMenuEntry<T> extends PopupMenuEntry<T> {
+  const _SearchMenuEntry({
+    super.key,
+    required this.items,
+    required this.itemLabel,
+    required this.itemSearchKeys,
+    this.itemSubtitle,
+  });
+
+  final List<T> items;
+  final String Function(T) itemLabel;
+  final List<String> Function(T) itemSearchKeys;
+  final String Function(T)? itemSubtitle;
+
+  @override
+  double get height => 320;
+
+  @override
+  bool represents(T? value) => false;
+
+  @override
+  State<_SearchMenuEntry<T>> createState() => _SearchMenuEntryState<T>();
+}
+
+class _SearchMenuEntryState<T> extends State<_SearchMenuEntry<T>> {
+  String _query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final q = _query.toLowerCase();
+    final filtered = _query.isEmpty
+        ? widget.items
+        : widget.items
+            .where((item) => widget.itemSearchKeys(item)
+                .any((key) => key.toLowerCase().contains(q)))
+            .toList();
+
+    return SizedBox(
+      height: 320,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+            child: TextField(
+              autofocus: true,
+              decoration: InputDecoration(
+                hintText: 'Search...',
+                prefixIcon: const Icon(Icons.search, size: 20),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                isDense: true,
+              ),
+              onChanged: (v) => setState(() => _query = v),
+            ),
+          ),
+          const Divider(height: 1),
+          Expanded(
+            child: filtered.isEmpty
+                ? const Center(child: Text('No results'))
+                : ListView.builder(
+                    itemCount: filtered.length,
+                    itemBuilder: (ctx, i) {
+                      final item = filtered[i];
+                      return ListTile(
+                        dense: true,
+                        title: Text(widget.itemLabel(item)),
+                        subtitle: widget.itemSubtitle != null
+                            ? Text(
+                                widget.itemSubtitle!(item),
+                                style: const TextStyle(fontSize: 12),
+                              )
+                            : null,
+                        onTap: () => Navigator.of(ctx).pop(item),
+                      );
+                    },
+                  ),
           ),
         ],
       ),
