@@ -314,13 +314,8 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
                         // ── Tombol bawah: kontekstual berdasarkan mode ──
                         if (formState.isViewMode)
                           _buildViewModeActions(formState, isDark)
-                        else ...[
-                          // Edit / New Entry mode: tampilkan tombol Cancel (jika ada snapshot)
-                          // dan tombol Save
-                          if (formState.lastSavedSnapshot != null)
-                            _buildEditCancelButton(),
-                          _buildSubmitButton(formState),
-                        ],
+                        else
+                          _buildActionButtons(formState),
                       ],
                     ],
                   ),
@@ -543,32 +538,64 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
     );
   }
 
-  // ─── Cancel Button (Edit mode) ─────────────────────────────────────────────
+  // ─── Action Buttons ────────────────────────────────────────────────────────
 
-  /// Tombol Cancel yang muncul di atas tombol Save saat Edit Mode aktif.
-  /// Memanggil [cancelEdit] untuk mengembalikan snapshot tersimpan → View Mode.
-  Widget _buildEditCancelButton() {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8.0),
-      child: SizedBox(
-        width: double.infinity,
-        height: 44,
-        child: TextButton(
-          style: TextButton.styleFrom(
-            foregroundColor: AppColors.error,
-          ),
-          onPressed: () {
-            ref.read(logFormProvider.notifier).cancelEdit();
-            // Sinkronkan controller setelah restore snapshot
-            final restored = ref.read(logFormProvider);
-            _syncControllersFromState(restored);
-          },
-          child: const Text(
-            'Cancel',
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+  /// New entry: full-width Save button.
+  /// Edit mode (snapshot exists): Cancel (outlined, left) + Save data (filled, right).
+  Widget _buildActionButtons(LogFormState formState) {
+    final hasSnapshot = formState.lastSavedSnapshot != null;
+
+    final saveButton = ElevatedButton(
+      onPressed: formState.isSubmitting
+          ? null
+          : () => ref.read(logFormProvider.notifier).submit(),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
+        minimumSize: const Size(double.infinity, 56),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.6),
+      ),
+      child: formState.isSubmitting
+          ? const SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+            )
+          : const Text(
+              'Save data',
+              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
+            ),
+    );
+
+    if (!hasSnapshot) {
+      return SizedBox(width: double.infinity, height: 56, child: saveButton);
+    }
+
+    return Row(
+      children: [
+        Expanded(
+          child: OutlinedButton(
+            onPressed: () {
+              ref.read(logFormProvider.notifier).cancelEdit();
+              final restored = ref.read(logFormProvider);
+              _syncControllersFromState(restored);
+            },
+            style: OutlinedButton.styleFrom(
+              side: BorderSide(color: Colors.red.shade400),
+              foregroundColor: Colors.red.shade400,
+              minimumSize: const Size(double.infinity, 56),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            child: const Text(
+              'Cancel',
+              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
+            ),
           ),
         ),
-      ),
+        const SizedBox(width: 12),
+        Expanded(flex: 2, child: saveButton),
+      ],
     );
   }
 
@@ -1267,29 +1294,6 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
             textAlign: TextAlign.center,
           ),
         ],
-      ),
-    );
-  }
-
-  // ─── Submit Button ─────────────────────────────────────────────────────────
-
-  /// Tombol Save data — hanya muncul dalam Input/Edit Mode (tersembunyi di View Mode).
-  Widget _buildSubmitButton(LogFormState formState) {
-    return SizedBox(
-      width: double.infinity,
-      height: 56, // Large size per app_sizes (h=56)
-      child: ElevatedButton(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
-          foregroundColor: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-          disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.6),
-        ),
-        onPressed: formState.isSubmitting ? null : () => ref.read(logFormProvider.notifier).submit(),
-        child: Text(
-          formState.isSubmitting ? 'Saving...' : 'Save data',
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-        ),
       ),
     );
   }
