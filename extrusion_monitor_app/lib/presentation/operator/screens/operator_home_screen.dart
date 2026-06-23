@@ -335,11 +335,12 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
       width: double.infinity,
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: isDark
-              ? [AppColors.primaryDark, const Color(0xFF0D47A1)]
-              : [AppColors.primary, AppColors.primaryLight],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
+          colors: isDark
+              ? [const Color(0xFF0D47A1), const Color(0xFF1565C0), const Color(0xFF1976D2)]
+              : [const Color(0xFF1565C0), const Color(0xFF1E88E5), const Color(0xFF42A5F5)],
+          stops: const [0.0, 0.6, 1.0],
         ),
         borderRadius: const BorderRadius.only(
           bottomLeft: Radius.circular(24),
@@ -367,25 +368,13 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
                   letterSpacing: 0.5,
                 ),
               ),
-              Row(
-                children: [
-                  IconButton(
-                    icon: Icon(
-                      isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
-                      color: Colors.white,
-                    ),
-                    tooltip: 'Toggle theme',
-                    onPressed: () => ref.read(themeProvider.notifier).toggle(),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.logout, color: Colors.white),
-                    tooltip: 'Sign out',
-                    onPressed: () async {
-                      await ref.read(authProvider.notifier).logout();
-                      if (context.mounted) context.go('/');
-                    },
-                  ),
-                ],
+              IconButton(
+                icon: Icon(
+                  isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+                  color: Colors.white,
+                ),
+                tooltip: 'Toggle theme',
+                onPressed: () => ref.read(themeProvider.notifier).toggle(),
               ),
             ],
           ),
