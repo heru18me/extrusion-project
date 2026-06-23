@@ -720,83 +720,55 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
               style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
             ),
             const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: GestureDetector(
-                    // Abaikan tap dalam View Mode
-                    onTap: formState.isViewMode
-                        ? null
-                        : () => ref.read(logFormProvider.notifier).setMachineStatus(true),
-                    child: Opacity(
-                      opacity: formState.isViewMode ? 0.75 : 1.0,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        decoration: BoxDecoration(
-                          color: formState.machineStatus
-                              ? AppColors.success.withValues(alpha: 0.15)
-                              : Colors.transparent,
-                          border: Border.all(
-                            color: formState.machineStatus
-                                ? AppColors.success
-                                : (isDark ? AppColors.darkBorder : AppColors.lightBorder),
-                            width: 2,
-                          ),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Center(
-                          child: Text(
-                            'Running',
-                            style: TextStyle(
-                              color: formState.machineStatus
-                                  ? AppColors.success
-                                  : (isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary),
-                              fontWeight: FontWeight.bold,
-                            ),
+            Opacity(
+              opacity: formState.isViewMode ? 0.75 : 1.0,
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 160,
+                    height: 100,
+                    child: FittedBox(
+                      fit: BoxFit.fill,
+                      child: Switch(
+                        value: formState.machineStatus,
+                        onChanged: formState.isViewMode
+                            ? null
+                            : (val) => ref.read(logFormProvider.notifier).setMachineStatus(val),
+                        activeThumbColor: Colors.green,
+                        inactiveThumbColor: Colors.red,
+                        activeTrackColor: Colors.green.shade200,
+                        inactiveTrackColor: Colors.red.shade200,
+                        trackOutlineColor: WidgetStateProperty.resolveWith((states) {
+                          if (states.contains(WidgetState.selected)) {
+                            return Colors.green.shade700;
+                          }
+                          return Colors.red.shade700;
+                        }),
+                        trackOutlineWidth: WidgetStateProperty.all(2.0),
+                        thumbIcon: WidgetStateProperty.resolveWith(
+                          (states) => const Icon(
+                            Icons.power_settings_new,
+                            color: Colors.white,
+                            size: 18,
                           ),
                         ),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: GestureDetector(
-                    onTap: formState.isViewMode
-                        ? null
-                        : () => ref.read(logFormProvider.notifier).setMachineStatus(false),
-                    child: Opacity(
-                      opacity: formState.isViewMode ? 0.75 : 1.0,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        decoration: BoxDecoration(
-                          color: !formState.machineStatus
-                              ? AppColors.error.withValues(alpha: 0.15)
-                              : Colors.transparent,
-                          border: Border.all(
-                            color: !formState.machineStatus
-                                ? AppColors.error
-                                : (isDark ? AppColors.darkBorder : AppColors.lightBorder),
-                            width: 2,
-                          ),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Center(
-                          child: Text(
-                            'Stopped',
-                            style: TextStyle(
-                              color: !formState.machineStatus
-                                  ? AppColors.error
-                                  : (isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary),
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ),
+                  const SizedBox(width: 16),
+                  Text(
+                    formState.machineStatus ? 'ON' : 'OFF',
+                    style: TextStyle(
+                      color: formState.machineStatus
+                          ? Colors.green.shade700
+                          : Colors.red.shade700,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 23,
+                      letterSpacing: 1.2,
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
 
             // Bidang Catatan Downtime (wajib jika Stopped)
