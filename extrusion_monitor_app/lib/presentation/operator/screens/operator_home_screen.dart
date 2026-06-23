@@ -773,7 +773,54 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
 
             // Bidang Catatan Downtime (wajib jika Stopped)
             if (!formState.machineStatus) ...[
-              const SizedBox(height: 16),
+              const SizedBox(height: 8),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    const SizedBox(width: 4),
+                    ...[
+                      'Change mesh filter',
+                      'Cleaning Mc',
+                      'Cleaning the DieLips',
+                      'Cleaning the AirRing',
+                      'Cleaning the DieHead',
+                      'Mc Under Repair',
+                    ].map((remark) => Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: OutlinedButton(
+                        onPressed: () {
+                          final current = _offNoteController.text.trim();
+                          final newText = current.isEmpty
+                              ? remark
+                              : '$current, $remark';
+                          _offNoteController.text = newText;
+                          ref.read(logFormProvider.notifier).setOffNote(newText);
+                        },
+                        style: OutlinedButton.styleFrom(
+                          side: const BorderSide(color: AppColors.primary),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 6),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        child: Text(
+                          remark,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ),
+                    )),
+                    const SizedBox(width: 4),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
               TextFormField(
                 controller: _offNoteController,
                 maxLines: 3,
