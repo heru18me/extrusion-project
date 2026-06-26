@@ -15,11 +15,15 @@ class Product extends Model
      * @var list<string>
      */
     protected $fillable = [
+        'customer_id',
         'item_name',
+        'revision',
         'layer',
         'density',
         'thickness',
         'width',
+        'length_per_roll',
+        'plastic_type',
         'is_active',
     ];
 
@@ -29,14 +33,23 @@ class Product extends Model
      * @return array<string, string>
      */
     protected $casts = [
-        'layer'     => 'integer',
-        'density'   => 'float',
-        'thickness' => 'float',
-        'width'     => 'float',
-        'is_active' => 'boolean',
+        'layer'          => 'integer',
+        'density'        => 'float',
+        'thickness'      => 'float',
+        'width'          => 'float',
+        'length_per_roll'=> 'float',
+        'is_active'      => 'boolean',
     ];
 
     // ─── Relationships ───────────────────────────────────────────────────────
+
+    /**
+     * Customer pemilik produk ini.
+     */
+    public function customer()
+    {
+        return $this->belongsTo(Customer::class);
+    }
 
     /**
      * Log-log mesin yang menggunakan produk ini.

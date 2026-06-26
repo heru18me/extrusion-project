@@ -18,6 +18,7 @@ class MachineLog extends Model
         'machine_id',
         'operator_id',
         'product_id',
+        'customer_id',
         'shift',
         'machine_status',
         'off_note',
@@ -73,6 +74,14 @@ class MachineLog extends Model
     public function operator()
     {
         return $this->belongsTo(User::class, 'operator_id');
+    }
+
+    /**
+     * Customer snapshot saat log ini dibuat (null jika OFF).
+     */
+    public function customer()
+    {
+        return $this->belongsTo(Customer::class);
     }
 
     /**

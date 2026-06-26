@@ -22,6 +22,7 @@ class HeaterConfig extends Model
      */
     protected $fillable = [
         'machine_id',
+        'screw_name',
         'zone_name',
         'order_position',
         'is_active',

@@ -21,6 +21,8 @@ class User extends Authenticatable
         'operator_number',
         'password',
         'role',
+        'position',
+        'department',
         'date_joined',
         'is_active',
     ];
