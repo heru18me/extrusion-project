@@ -1,7 +1,7 @@
 # CONTEXT.md — Monitoring Mesin Ekstrusi Plastik
 
 > Attach file ini setiap memulai sesi baru.
-> **Versi:** 1.2 — Ditambahkan: IoT Hybrid, Session Lock, Fullscreen Grid, Admin User Management.
+> **Versi:** 1.4 — Updated: EXT2 machines added (A11, A12, A16–A22), screw_name in heater_configs, new zones CF/D3/D4/D5.
 
 ---
 
@@ -20,10 +20,37 @@ Monitoring performa mesin ekstrusi plastik — operator input data produksi via 
 
 ---
 
-## 🏭 14 Mesin Ekstrusi
+## 🏭 Mesin Ekstrusi — 62 Mesin (60 Aktif + 2 Dismantled)
 
+> **IoT Pilot:** A3 (EXT1) dan B10 (EXT1) → `input_mode = 'iot'`
+
+### Grup A — EXT1 (8 aktif, 1 dismantled)
 ```
-A1, A2, A3, A4, A5, A6, A7, B1r, B1l, B2, B3, B4, B5, B6
+A3, A4, A5(a), A5(b), A7, A8, A9, A10
+A6 → dismantled (is_active = false)
+```
+
+### Grup A — EXT2 (8 aktif)
+```
+A11, A12, A16, A17, A18, A20, A21, A22
+```
+> A11, A12, A16, A17, A18, A21, A22 → multi-screw (A-OUT, B-MID, C-INNER)
+> A20 → single screw (MONO), screw_name = null
+
+### Grup B (15 aktif)
+```
+B1R, B1L, B2, B3, B4, B5, B6, B7, B8, B9, B10, B11, B12, B13, B14
+```
+
+### Grup C (13 aktif, 1 dismantled)
+```
+C1, C2, C3, C5, C6, C7, C8, C9, C10, C11, C12, C13, C14
+C4 → dismantled (is_active = false)
+```
+
+### Grup D (16 aktif)
+```
+D1, D2, D3, D4, D5, D6, D7, D8, D9, D10, D11, D12, D13, D14, D15, D16
 ```
 
 ---
@@ -63,122 +90,238 @@ double? hitungBUR(double width, double? stabilizerSize, double dieHeadSize) {
 
 ### Tabel: `users`
 
-| Kolom           | Type                     | Keterangan                                                                                                            |
-| --------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| id              | PK                       |                                                                                                                       |
-| name            | string                   |                                                                                                                       |
-| operator_number | string, unique           | wajib, tidak nullable — dipakai untuk login, simpan sebagai string agar leading zero terjaga (contoh: 001, 849, 1386) |
-| role            | enum: 'admin','operator' |                                                                                                                       |
-| password        | string                   | bcrypt, min 6 char — default: ext123                                                                                  |
-| date_joined     | date, nullable           |                                                                                                                       |
-| is_active       | boolean                  | default true                                                                                                          |
+| Kolom           | Type                     | Keterangan |
+| --------------- | ------------------------ | ---------- |
+| id              | PK                       | |
+| name            | string                   | |
+| operator_number | string, unique           | login identifier, simpan sebagai string (leading zero terjaga) |
+| role            | enum: 'admin','operator' | admin = Engineer, operator = semua jabatan lain |
+| position        | string, NOT NULL         | "Engineer", "Supervisor", "Assistant Supervisor", "Operator Mix Material", "Operator" |
+| department      | string, nullable         | "Engineering", "Extrusion 1", "Extrusion 2 & 3" |
+| password        | string                   | bcrypt, min 6 char — default: ext123 |
+| date_joined     | date, nullable           | |
+| is_active       | boolean                  | default true |
+
+> `position` dan `department` ditampilkan di app setelah login.
+> Admin (Engineer) login dengan operator_number juga — tidak ada email.
+
+### Tabel: `customers` *(baru)*
+
+| Kolom     | Type    | Keterangan |
+| --------- | ------- | ---------- |
+| id        | PK      | |
+| name      | string  | "JAPACK'S INC.", "STC COMPANY LIMITED", dll |
+| is_active | boolean | default true |
 
 ### Tabel: `machines`
 
-| Kolom          | Type                     | Keterangan                                 |
-| -------------- | ------------------------ | ------------------------------------------ |
-| id             | PK                       |                                            |
-| machine_number | string, unique           | A1–B6                                      |
-| max_rpm        | float                    | default 0 — harus > 0 sebelum dipakai      |
-| max_line_speed | float                    | default 0 — harus > 0 sebelum dipakai      |
-| max_blower_hz  | float                    | default 0 — harus > 0 sebelum dipakai      |
-| die_head_size  | float                    | default 0 (mm) — harus > 0 sebelum dipakai |
-| is_active      | boolean                  | default true                               |
-| **input_mode** | **enum: 'manual','iot'** | **default 'manual'; ubah via Setting**     |
+| Kolom          | Type                     | Keterangan |
+| -------------- | ------------------------ | ---------- |
+| id             | PK                       | |
+| machine_number | string, unique           | A3–A22, B1R–B14, C1–C14, D1–D16 (lihat daftar lengkap di atas) |
+| max_rpm        | float                    | default 0 |
+| max_line_speed | float                    | default 0 |
+| max_blower_hz  | float                    | default 0 |
+| die_head_size  | float                    | dari data heater CSV (mm) |
+| is_active      | boolean                  | false untuk A6, C4 (dismantled) |
+| input_mode     | enum: 'manual','iot'     | default 'manual' |
 
 ### Tabel: `heater_configs`
 
-| Kolom          | Type        | Keterangan                                    |
-| -------------- | ----------- | --------------------------------------------- |
-| id             | PK          |                                               |
-| machine_id     | FK→machines | cascade nonaktif saat mesin dinonaktifkan     |
-| zone_name      | string      | C1, C2, C3, C4, C5, AD, J, D1, D2, D3, D4, D5 |
-| order_position | int         |                                               |
-| is_active      | boolean     | default true                                  |
+| Kolom          | Type        | Keterangan |
+| -------------- | ----------- | ---------- |
+| id             | PK          | |
+| machine_id     | FK→machines | |
+| screw_name     | string, nullable | "A-OUT", "B-MID", "C-INNER" — null untuk mesin 1 screw |
+| zone_name      | string      | lihat daftar zona di bawah |
+| order_position | int         | urutan dalam screw (bukan global) |
+| is_active      | boolean     | default true |
 
-> Varian zona per mesin: **5, 6, 7, atau 9 zona aktif**.
+> **screw_name logic di Flutter:**
+> - Jika semua `screw_name == null` → tampil flat list (mesin 1 screw)
+> - Jika ada `screw_name` → group by screw, tampil dengan header per group
+> - `D3-OFF` di A11/A12 tetap `is_active = true` — operator isi 0 jika tidak dipakai
+
+**Daftar lengkap zona heater yang tersedia:**
+```
+Standard  : C1, C2, C3, C4, C5, SC, AD, J, CF, D1, D2, D3, D4, D5
+B1R only  : DHR, DR1, DR2
+B1L only  : DHL, DL1, DL2
+```
+
+**Zona per mesin — EXT1:**
+```
+A3  (IoT) : C1, C2, AD, D1, D2
+A4        : C1, C2, AD, D1, D2
+A5(a)     : C1, C2, C3, AD, D1, D2
+A5(b)     : C1, C2, C3, AD, D1, D2
+A6        : dismantled — no heater config
+A7        : C1, C2, C3, C4, C5, AD, J, D1, D2
+A8        : C1, C2, C3, AD, D1, D2
+A9        : C1, C2, C3, C4, AD, D1, D2
+A10       : C1, C2, C3, AD, D1, D2
+B1R       : C1, C2, C3, AD, DHR, DR1, DR2
+B1L       : C1, C2, C3, AD, DHL, DL1, DL2
+B2        : C1, C2, AD, D1, D2
+B3        : C1, C2, AD, D1, D2
+B4        : C1, C2, AD, D1, D2
+B5        : C1, C2, C3, AD, D1, D2
+B6        : C1, C2, C3, AD, D1, D2
+B7        : C1, C2, C3, AD, D1, D2
+B8        : C1, C2, C3, AD, D1, D2
+B9        : C1, C2, AD, D1
+B10 (IoT) : C1, C2, AD, D1
+B11       : C1, C2, AD, D1, D2
+B12       : C1, C2, AD, D1
+B13       : C1, C2, C3, C4, AD, D1, D2
+B14       : C1, C2, C3, AD, D1, D2
+C1        : C1, C2, C3, C4, AD, D1, D2
+C2        : C1, C2, AD, D1, D2
+C3        : C1, C2, C3, AD, J, D1, D2
+C4        : dismantled — no heater config
+C5        : C1, C2, AD, D1, D2
+C6        : C1, C2, C3, SC, AD, D1, D2
+C7        : C1, C2, C3, AD, D1, D2
+C8        : C1, C2, C3, AD, D1, D2
+C9        : C1, C2, C3, AD, D1, D2
+C10       : C1, C2, C3, AD, D1, D2
+C11       : C1, C2, C3, AD, D1, D2
+C12       : C1, C2, C3, AD, D1, D2
+C13       : C1, C2, C3, AD, D1, D2
+C14       : C1, C2, C3, AD, D1, D2
+D1–D16    : C1, C2, C3, AD, D1, D2
+```
+
+**Zona per mesin — EXT2 (multi-screw):**
+```
+A11 (120mm):
+  A-OUT   : C1, C2, C3, AD, J
+  B-MID   : C1, C2, C3, AD, J, CF, D1, D2, D3
+  C-INNER : C1, C2, C3, AD, J
+
+A12 (150mm):
+  A-OUT   : C1, C2, C3, AD, J
+  B-MID   : C1, C2, C3, AD, J, CF, D1, D2, D3
+  C-INNER : C1, C2, C3, AD, J
+
+A16 (400mm):
+  A-OUT   : C1, C2, C3, C4, C5, AD, J
+  B-MID   : C1, C2, C3, C4, C5, AD, J, D1, D2, D3, D4, D5
+  C-INNER : C1, C2, C3, C4, C5, AD, J
+
+A17 (180mm):
+  A-OUT   : C1, C2, C3, C4, C5, AD, J
+  B-MID   : C1, C2, C3, C4, C5, AD, J, D1, D2, D3, D4, D5
+  C-INNER : C1, C2, C3, C4, C5, AD, J
+
+A18 (300mm):
+  A-OUT   : C1, C2, C3, C4, C5, AD, J
+  B-MID   : C1, C2, C3, C4, C5, AD, J, D1, D2, D3, D4, D5
+  C-INNER : C1, C2, C3, C4, C5, AD, J
+
+A20 (200mm) — single screw, screw_name = null:
+  zones   : C1, C2, C3, C4, C5, AD, J, D1, D2, D3, D4
+
+A21 (300mm):
+  A-OUT   : C1, C2, C3, C4, C5, AD, J
+  B-MID   : C1, C2, C3, C4, C5, AD, J, D1, D2, D3, D4, D5
+  C-INNER : C1, C2, C3, C4, C5, AD, J
+
+A22 (300mm):
+  A-OUT   : C1, C2, C3, C4, C5, AD, J
+  B-MID   : C1, C2, C3, C4, C5, AD, J, D1, D2, D3, D4, D5
+  C-INNER : C1, C2, C3, C4, C5, AD, J
+```
 
 ### Tabel: `products`
 
-| Kolom     | Type    | Keterangan   |
-| --------- | ------- | ------------ |
-| id        | PK      |              |
-| item_name | string  |              |
-| layer     | int     |              |
-| density   | float   |              |
-| thickness | float   |              |
-| width     | float   |              |
-| is_active | boolean | default true |
+| Kolom           | Type              | Keterangan |
+| --------------- | ----------------- | ---------- |
+| id              | PK                | |
+| customer_id     | FK→customers      | NOT NULL — 1 produk = 1 customer |
+| item_name       | string            | nama item unik per customer |
+| revision        | string(10)        | "A","B","1","2","G", dll — bebas format |
+| layer           | int               | |
+| density         | float             | g/cm³ |
+| thickness       | float             | µm |
+| width           | float             | mm |
+| length_per_roll | float, nullable   | M/roll — referensi saja, bukan kalkulasi |
+| plastic_type    | string            | default 'PE' |
+| is_active       | boolean           | default true |
+
+> **History revision:** saat revision berubah → insert row baru, set row lama `is_active = false`.
+> Tidak perlu tabel history terpisah.
+
+> **Pilih produk di form operator:** filter by customer dulu → muncul list produk milik customer tersebut.
 
 ### Tabel: `machine_logs`
 
-| Kolom               | Type                                     | Keterangan                         |
-| ------------------- | ---------------------------------------- | ---------------------------------- |
-| id                  | PK                                       |                                    |
-| machine_id          | FK→machines, onDelete:restrict           |                                    |
-| operator_id         | FK→users, onDelete:restrict              |                                    |
-| product_id          | FK→products, onDelete:restrict, nullable | null jika OFF                      |
-| shift               | tinyint                                  | 1=Pagi, 2=Malam                    |
-| machine_status      | boolean                                  | ON/OFF                             |
-| off_note            | text, nullable                           | wajib jika OFF — divalidasi di API |
-| rpm                 | float, nullable                          |                                    |
-| line_speed          | float, nullable                          |                                    |
-| blower_hz           | float, nullable                          |                                    |
-| stabilizer_size     | float, nullable                          |                                    |
-| output_kg_hr        | float, nullable                          |                                    |
-| yield_value         | float, nullable                          | null jika RPM=0                    |
-| bur_value           | float, nullable                          | null jika effective_size=0         |
-| snapshot_max_rpm    | float                                    | nilai max saat log dibuat          |
-| snapshot_max_speed  | float                                    | nilai max saat log dibuat          |
-| snapshot_max_blower | float                                    | nilai max saat log dibuat          |
-| snapshot_die_head   | float                                    | nilai die_head saat log dibuat     |
-| logged_at           | timestamp                                |                                    |
+| Kolom               | Type                                     | Keterangan |
+| ------------------- | ---------------------------------------- | ---------- |
+| id                  | PK                                       | |
+| machine_id          | FK→machines, onDelete:restrict           | |
+| operator_id         | FK→users, onDelete:restrict              | |
+| product_id          | FK→products, onDelete:restrict, nullable | null jika OFF |
+| customer_id         | FK→customers, nullable                   | snapshot saat log dibuat |
+| shift               | tinyint                                  | 1=Pagi, 2=Malam |
+| machine_status      | boolean                                  | ON/OFF |
+| off_note            | text, nullable                           | wajib jika OFF |
+| rpm                 | float, nullable                          | |
+| line_speed          | float, nullable                          | |
+| blower_hz           | float, nullable                          | |
+| stabilizer_size     | float, nullable                          | |
+| output_kg_hr        | float, nullable                          | |
+| yield_value         | float, nullable                          | |
+| bur_value           | float, nullable                          | |
+| snapshot_max_rpm    | float                                    | |
+| snapshot_max_speed  | float                                    | |
+| snapshot_max_blower | float                                    | |
+| snapshot_die_head   | float                                    | |
+| logged_at           | timestamp                                | |
 
 ### Tabel: `heater_values`
 
 | Kolom               | Type              | Keterangan |
 | ------------------- | ----------------- | ---------- |
-| id                  | PK                |            |
-| log_id              | FK→machine_logs   |            |
-| heater_config_id    | FK→heater_configs |            |
-| temperature_celsius | float             |            |
+| id                  | PK                | |
+| log_id              | FK→machine_logs   | |
+| heater_config_id    | FK→heater_configs | |
+| temperature_celsius | float             | |
 
-### Tabel: `iot_sensor_readings` _(baru)_
+### Tabel: `iot_sensor_readings`
 
-| Kolom       | Type                | Keterangan                       |
-| ----------- | ------------------- | -------------------------------- |
-| id          | PK                  |                                  |
-| machine_id  | FK→machines, UNIQUE | satu baris per mesin (upsert)    |
-| rpm         | float, nullable     | dari sensor ESP32                |
-| line_speed  | float, nullable     | dari sensor ESP32                |
-| blower_hz   | float, nullable     | dari sensor ESP32 (jika ada)     |
+| Kolom       | Type                | Keterangan |
+| ----------- | ------------------- | ---------- |
+| id          | PK                  | |
+| machine_id  | FK→machines, UNIQUE | satu baris per mesin (upsert) |
+| rpm         | float, nullable     | |
+| line_speed  | float, nullable     | |
+| blower_hz   | float, nullable     | |
 | heater_data | JSON, nullable      | `[{"zone":"C1","temp":180},...]` |
-| recorded_at | timestamp           | waktu terakhir ESP32 kirim       |
+| recorded_at | timestamp           | |
 
-> ESP32 melakukan UPSERT: `INSERT ... ON DUPLICATE KEY UPDATE`
+### Tabel: `device_tokens`
 
-### Tabel: `device_tokens` _(baru — autentikasi ESP32)_
+| Kolom        | Type                | Keterangan |
+| ------------ | ------------------- | ---------- |
+| id           | PK                  | |
+| machine_id   | FK→machines         | |
+| name         | string              | label, misal "ESP32 A3" |
+| token        | string              | hashed SHA256 |
+| is_active    | boolean             | default true |
+| last_used_at | timestamp, nullable | |
+| created_at   | timestamp           | |
 
-| Kolom        | Type                | Keterangan                                         |
-| ------------ | ------------------- | -------------------------------------------------- |
-| id           | PK                  |                                                    |
-| machine_id   | FK→machines         | satu token per mesin                               |
-| name         | string              | label, misal "ESP32 A1"                            |
-| token        | string              | hashed SHA256; dikirim via `X-Device-Token` header |
-| is_active    | boolean             | default true                                       |
-| last_used_at | timestamp, nullable |                                                    |
-| created_at   | timestamp           |                                                    |
+### Tabel: `display_settings`
 
-### Tabel: `display_settings` _(baru — satu baris, id=1)_
-
-| Kolom            | Type             | Keterangan                             |
-| ---------------- | ---------------- | -------------------------------------- |
-| id               | PK               | selalu 1                               |
-| columns          | tinyint          | kolom grid fullscreen (1–4), default 2 |
-| interval_seconds | int              | detik antar slide (5–60), default 10   |
-| auto_slide       | boolean          | default true                           |
-| is_public        | boolean          | aktifkan display token, default false  |
-| public_token     | string, nullable | token untuk `/display/{token}`         |
+| Kolom            | Type             | Keterangan |
+| ---------------- | ---------------- | ---------- |
+| id               | PK               | selalu 1 |
+| columns          | tinyint          | default 2 |
+| interval_seconds | int              | default 10 |
+| auto_slide       | boolean          | default true |
+| is_public        | boolean          | default false |
+| public_token     | string, nullable | |
 
 ---
 
@@ -187,6 +330,7 @@ double? hitungBUR(double width, double? stabilizerSize, double dieHeadSize) {
 ```php
 $table->index(['machine_id', 'logged_at']);
 $table->index(['operator_id', 'logged_at']);
+$table->index(['customer_id', 'logged_at']);
 $table->index('machine_status');
 $table->index('shift');
 // heater_values
@@ -194,6 +338,8 @@ $table->index('log_id');
 $table->index('heater_config_id');
 // heater_configs
 $table->index(['machine_id', 'is_active']);
+// products
+$table->index(['customer_id', 'is_active']);
 ```
 
 ---
@@ -201,85 +347,80 @@ $table->index(['machine_id', 'is_active']);
 ## 🔌 API Endpoints
 
 > Semua endpoint `/api/v1/` dilindungi `auth:sanctum` kecuali yang disebutkan khusus.
-> Route `machines/status` **harus** didaftarkan sebelum `machines/{id}`.
 
 ### Auth
-
 ```
-POST /api/v1/auth/login              [throttle:5/menit] → token + user (login pakai operator_number + password, tanpa email)
-POST /api/v1/auth/logout             [auth] → revoke token
-GET  /api/v1/auth/me                 [auth] → current user
-POST /api/v1/auth/verify-password    [auth] → verifikasi password (session lock)
+POST /api/v1/auth/login
+POST /api/v1/auth/logout
+GET  /api/v1/auth/me
+POST /api/v1/auth/verify-password
+```
+
+### Customers
+```
+GET  /api/v1/customers              [operator|admin] → list aktif
+POST /api/v1/customers              [admin]
+PUT  /api/v1/customers/{id}         [admin]
+PATCH /api/v1/customers/{id}/toggle [admin]
 ```
 
 ### Machines
-
 ```
-GET    /api/v1/machines              [operator|admin] → list aktif + is_configured + input_mode
-GET    /api/v1/machines/status       [operator|admin] → status ON/OFF semua mesin ← SEBELUM {id}
-GET    /api/v1/machines/{id}         [operator|admin] → detail mesin
-GET    /api/v1/machines/{id}/heaters [operator|admin] → zona heater aktif
-POST   /api/v1/machines              [admin] → tambah mesin
-PUT    /api/v1/machines/{id}         [admin] → edit konfigurasi
-PATCH  /api/v1/machines/{id}/toggle  [admin] → aktif/nonaktifkan
-```
-
-### Device Tokens (IoT)
-
-```
-POST   /api/v1/machines/{id}/device-token   [admin] → generate token ESP32
-DELETE /api/v1/machines/{id}/device-token   [admin] → revoke token
+GET    /api/v1/machines
+GET    /api/v1/machines/status       ← SEBELUM {id}
+GET    /api/v1/machines/{id}
+GET    /api/v1/machines/{id}/heaters
+POST   /api/v1/machines
+PUT    /api/v1/machines/{id}
+PATCH  /api/v1/machines/{id}/toggle
+POST   /api/v1/machines/{id}/device-token
+DELETE /api/v1/machines/{id}/device-token
 ```
 
 ### IoT Sensor
-
 ```
-POST /api/v1/iot/readings/{machine_id}         [X-Device-Token] → ESP32 kirim data sensor (upsert)
-GET  /api/v1/iot/readings/latest/{machine_id}  [operator|admin] → Flutter ambil data terbaru ESP32
+POST /api/v1/iot/readings/{machine_id}         [X-Device-Token]
+GET  /api/v1/iot/readings/latest/{machine_id}  [operator|admin]
 ```
 
 ### Products
-
 ```
-GET    /api/v1/products         [operator|admin]
-POST   /api/v1/products         [admin]
-PUT    /api/v1/products/{id}    [admin]
-PATCH  /api/v1/products/{id}/toggle [admin]
+GET    /api/v1/products                        [operator|admin] → semua aktif
+GET    /api/v1/products?customer_id={id}       [operator|admin] → filter by customer
+POST   /api/v1/products                        [admin]
+PUT    /api/v1/products/{id}                   [admin]
+PATCH  /api/v1/products/{id}/toggle            [admin]
 ```
 
 ### Users / Operators
-
 ```
-GET    /api/v1/operators              [operator|admin] → list operator aktif
-GET    /api/v1/operators/{id}         [operator|admin] → detail + working_duration
-POST   /api/v1/users                  [admin] → tambah user
-PUT    /api/v1/users/{id}             [admin] → edit user
-PATCH  /api/v1/users/{id}/toggle      [admin] → aktif/nonaktifkan
-DELETE /api/v1/users/{id}             [admin] → hapus (hanya jika belum punya log)
-PUT    /api/v1/users/{id}/password    [admin] → reset password user
+GET    /api/v1/operators
+GET    /api/v1/operators/{id}
+POST   /api/v1/users
+PUT    /api/v1/users/{id}
+PATCH  /api/v1/users/{id}/toggle
+DELETE /api/v1/users/{id}
+PUT    /api/v1/users/{id}/password
 ```
 
 ### Logs
-
 ```
-POST /api/v1/logs                          [operator|admin] → simpan log + heater_values
-GET  /api/v1/logs                          [admin] → history paginated
-GET  /api/v1/logs/yield/{machine_id}       [operator|admin] → time-series yield
-GET  /api/v1/logs/export/pdf               [admin, web session] → dispatch ExportPdfJob
-GET  /api/v1/logs/export/excel             [admin, web session] → dispatch ExportExcelJob
+POST /api/v1/logs
+GET  /api/v1/logs
+GET  /api/v1/logs/yield/{machine_id}
+GET  /api/v1/logs/export/pdf
+GET  /api/v1/logs/export/excel
 ```
 
 ### Display Settings
-
 ```
-GET /api/v1/display/settings          [admin] → ambil konfigurasi display
-PUT /api/v1/display/settings          [admin] → update kolom, interval, token publik
+GET /api/v1/display/settings
+PUT /api/v1/display/settings
 ```
 
-### Web Route (bukan API)
-
+### Web Route
 ```
-GET /display/{token}    [public, token check] → Preview fullscreen tanpa login
+GET /display/{token}    [public]
 ```
 
 ---
@@ -287,10 +428,10 @@ GET /display/{token}    [public, token check] → Preview fullscreen tanpa login
 ## ✅ Validation Rules
 
 ### `StoreLogRequest`
-
 ```php
 'machine_id'       => 'required|exists:machines,id',
 'operator_id'      => 'required|exists:users,id',
+'customer_id'      => 'nullable|exists:customers,id',
 'product_id'       => 'nullable|exists:products,id',
 'shift'            => 'required|in:1,2',
 'machine_status'   => 'required|boolean',
@@ -303,13 +444,12 @@ GET /display/{token}    [public, token check] → Preview fullscreen tanpa login
 'yield_value'      => 'nullable|numeric|min:0',
 'bur_value'        => 'nullable|numeric|min:0',
 'heater_values'    => 'nullable|array',
-'heater_values.*.heater_config_id' => 'required|exists:heater_configs,id',
+'heater_values.*.heater_config_id'    => 'required|exists:heater_configs,id',
 'heater_values.*.temperature_celsius' => 'required|numeric',
 'logged_at'        => 'required|date',
 ```
 
 ### `StoreIotReadingRequest`
-
 ```php
 'rpm'          => 'nullable|numeric|min:0',
 'line_speed'   => 'nullable|numeric|min:0',
@@ -320,216 +460,72 @@ GET /display/{token}    [public, token check] → Preview fullscreen tanpa login
 'recorded_at'  => 'required|date',
 ```
 
-### Delete User
-
-```php
-// Di UserController::destroy()
-if ($user->machineLogs()->exists()) {
-    return response()->json([
-        'message' => 'User tidak dapat dihapus karena memiliki log. Nonaktifkan saja.'
-    ], 422);
-}
-$user->delete();
-```
-
 ---
 
 ## 🔐 Security Rules
 
 ### Rate Limiting
-
 ```php
 Route::middleware('throttle:5,1')->post('/v1/auth/login', ...);
 Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(...);
 ```
 
-### Role Middleware (`role:admin` / `role:admin,operator`)
-
+### Role Middleware
 ```php
-// Admin only: CRUD mesin, produk, user, setting, device token, display settings
-// Admin + Operator: POST logs, GET mesin, GET produk, GET operators, GET IoT latest
-```
-
-### Device Token Middleware (`CheckDeviceToken`)
-
-```php
-// Cek header X-Device-Token, hash SHA256, cocokkan di device_tokens
-// Validasi machine_id di URL sesuai dengan machine_id di token
-// Update last_used_at
-```
-
-### Display Token
-
-```php
-// routes/web.php
-Route::get('/display/{token}', [DisplayController::class, 'show']);
-// Controller: cek display_settings.public_token + is_public = true
-// Render view tanpa layout admin (fullscreen only)
+// Admin only   : CRUD machines, products, users, customers, settings, device token
+// Admin+Operator: POST logs, GET machines, GET products, GET customers, GET operators, GET IoT
 ```
 
 ### Password Policy
-
 ```php
 Password::min(6)
-```
-
-// Password default semua user baru: ext123
-// Admin wajib ganti password default sebelum aplikasi dipakai produksi
-// Operator tidak dapat mengubah password sendiri
-// Reset password operator dilakukan oleh Admin via Admin User Page
-
-### CORS
-
-```php
-'allowed_origins' => [env('WEB_DASHBOARD_URL')],
+// Default semua user baru: ext123
 ```
 
 ---
 
 ## 🔴 WebSocket (Laravel Reverb)
-
 ```
 Event:    MachineLogUpdated
 Channel:  private-machine.{machine_id}
-Trigger:  setiap POST /api/v1/logs (dari Flutter maupun web Parameter)
-Fallback: polling 5 detik (Alpine.js setInterval)
+Trigger:  setiap POST /api/v1/logs
+Fallback: polling 5 detik
 ```
-
-### Flutter WebSocket Auth
-
-```dart
-final echo = Echo(
-  broadcaster: 'reverb',
-  authEndpoint: '/api/v1/broadcasting/auth',
-  auth: {'headers': {'Authorization': 'Bearer $token'}},
-);
-echo.private('machine.$machineId').listen('MachineLogUpdated', (data) { ... });
-```
-
----
-
-## 🤖 IoT — ESP32
-
-### Alur Lengkap
-
-```
-ESP32 baca sensor (setiap N detik)
-  → POST /api/v1/iot/readings/{machine_id}
-    Header: X-Device-Token: {plain_token}
-    Body: { rpm, line_speed, heater_data: [...], recorded_at }
-  → Upsert ke iot_sensor_readings
-
-Flutter (mode iot, mesin A1):
-  → GET /api/v1/iot/readings/latest/1
-  → Tampilkan RPM, Line Speed, Heater (disabled/auto-filled)
-  → Operator isi: produk, shift, stabilizer, dll
-  → Tekan Simpan → POST /api/v1/logs (data gabungan)
-```
-
-### Fallback Manual
-
-```
-Admin Setting → Mesin A1 → input_mode: iot → manual
-→ Flutter tampilkan semua field input
-→ Operator input manual seperti biasa
-→ Kembalikan ke iot saat ESP32 selesai diperbaiki
-```
-
-### Catatan Firmware ESP32
-
-- Token disimpan di EEPROM atau hardcode di firmware
-- Rumus kalkulasi di ESP32 harus identik dengan `CalculationService.php`
-- Buffer lokal EEPROM untuk menyimpan beberapa reading saat Wi-Fi putus
 
 ---
 
 ## 📱 Flutter — Session Lock
-
 ```dart
-// Di app.dart atau AppLifecycleObserver
-class SessionLockService {
-  Timer? _lockTimer;
-  final int lockAfterMinutes; // dari Hive settings, default 5
-
-  void onPaused() {
-    _lockTimer = Timer(Duration(minutes: lockAfterMinutes), () {
-      ref.read(sessionLockProvider.notifier).lock();
-    });
-  }
-
-  void onResumed() {
-    _lockTimer?.cancel();
-    // Jika sudah terkunci, router redirect ke SessionLockScreen
-  }
-}
+// Timer saat AppLifecycleState.paused (default 5 menit)
 // POST /api/v1/auth/verify-password untuk unlock
 ```
 
 ---
 
-## 🖥️ Fullscreen Display (Monitor Dinding)
-
+## 🖥️ Fullscreen Display
 ```
-Admin Setting → Display Configuration:
-  - Columns: [1] [2] [3] [4]    ← pilih jumlah kolom grid
-  - Slide interval: [10] detik  ← configurable 5–60 detik
-  - Auto-slide: [ON/OFF]
-  - Public access: [ON/OFF]
-  - Token: [Generate] → copy URL /display/{token}
-
-Monitor dinding buka: https://yourdomain.com/display/{token}
-  → Fullscreen otomatis (JS requestFullscreen())
-  → Grid chart semua mesin (sesuai kolom setting)
-  → Auto-slide setiap N detik jika mesin > satu halaman
-  → Data update via WebSocket (atau polling 5 detik fallback)
-  → Tidak ada sidebar, tidak ada header, tidak ada interaksi
+/display/{token} → fullscreen grid, auto-slide, no login required
 ```
-
----
-
-## 📱 Flutter Screens
-
-### Operator
-
-- LoginScreen, SessionLockScreen, OperatorHomeScreen, OperatorUserScreen
-
-### Admin
-
-- AdminHomeScreen, EngineeringScreen, HistoryScreen, ParameterScreen
-- SettingScreen, SettingHeaterScreen, SettingIotScreen (device token per mesin)
-- ProductScreen, AdminUserScreen
-
----
-
-## 🌐 Web Dashboard
-
-- Login, Dashboard, Preview (+ fullscreen grid + display token config)
-- History (filter + export), Setting (+ display config), Parameter
-- Product, User (+ delete + reset password)
 
 ---
 
 ## 🎨 UI/UX
-
-- Light & Dark mode (semua screen)
-- **Responsive**: Flutter `LayoutBuilder` + `MediaQuery`; Web Tailwind breakpoints
-- 3 varian tombol: Small (h=36), Medium (h=44), Large (h=56)
+- Light & Dark mode
 - Primary color: #1565C0
 - Font: Roboto
+- 3 button sizes: Small (h=36), Medium (h=44), Large (h=56)
 
 ---
 
 ## 📦 Dependensi
 
 ### Laravel
-
 ```
 laravel/sanctum, laravel/reverb, maatwebsite/excel
 barryvdh/laravel-dompdf, spatie/laravel-query-builder
 ```
 
 ### Flutter
-
 ```
 dio, flutter_riverpod, hive/hive_flutter
 fl_chart, go_router, connectivity_plus
@@ -537,22 +533,4 @@ fl_chart, go_router, connectivity_plus
 
 ---
 
-## 🚀 Deploy (BizNet GIO)
-
-```
-Nginx + PHP-FPM 8.2+, MySQL 8
-Supervisor: reverb worker + queue worker
-SSL via Certbot
-Port: 80, 443, 6001 (Reverb)
-```
-
-### Backup
-
-```bash
-0 2 * * * mysqldump extrusion_monitor | gzip > /var/backups/db/$(date +\%Y\%m\%d).sql.gz
-0 3 * * * find /var/backups/db/ -mtime +7 -delete
-```
-
----
-
-> **Gunakan file ini sebagai konteks awal setiap memulai sesi baru dengan Antigravity.**
+> **Gunakan file ini sebagai konteks awal setiap memulai sesi baru.**

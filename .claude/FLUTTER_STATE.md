@@ -1,5 +1,5 @@
 # FLUTTER_STATE.md — Peta Riverpod Providers
-> **Versi 1.2** — Ditambahkan: iotSensorProvider, sessionLockProvider, displaySettingsProvider.
+> **Versi 1.3** — Updated: customerListProvider, productByCustomerProvider, UserModel (+position/department), HeaterConfigModel (+screw_name), LogFormState (+selectedCustomer).
 
 ---
 
@@ -14,7 +14,9 @@
 | `machineStatusListProvider` | `AsyncNotifier<List<MachineStatusModel>>` | `machine_provider.dart` | Status ON/OFF semua mesin |
 | `activeHeatersProvider(id)` | `AsyncNotifier<List<HeaterConfigModel>>` | `machine_provider.dart` | Zona heater aktif per mesin |
 | `iotSensorProvider(id)` | `AsyncNotifier<IotSensorModel?>` | `iot_provider.dart` | Data sensor ESP32 terbaru |
-| `productListProvider` | `AsyncNotifier<List<ProductModel>>` | `product_provider.dart` | List produk aktif |
+| `customerListProvider` | `AsyncNotifier<List<CustomerModel>>` | `customer_provider.dart` | List customer aktif |
+| `productListProvider` | `AsyncNotifier<List<ProductModel>>` | `product_provider.dart` | Semua produk aktif |
+| `productByCustomerProvider(id)` | `AsyncNotifier<List<ProductModel>>` | `product_provider.dart` | Produk filter by customer |
 | `operatorListProvider` | `AsyncNotifier<List<UserModel>>` | `operator_provider.dart` | List operator aktif |
 | `operatorDetailProvider(id)` | `AsyncNotifier<UserModel>` | `operator_provider.dart` | Detail + working duration |
 | `logFormProvider` | `StateNotifier<LogFormState>` | `log_form_provider.dart` | State form input operator |
@@ -42,7 +44,7 @@ class AuthState {
 
 class AuthNotifier extends StateNotifier<AuthState>
 // Actions
-Future<void> login(String email, String password)
+Future<void> login(String operatorNumber, String password)
 Future<void> logout()
 Future<void> checkToken()
 
@@ -58,20 +60,47 @@ class SessionLockState {
 
 class SessionLockNotifier extends StateNotifier<SessionLockState>
 // Actions
-void lock()                                     // dipanggil oleh timer saat app di background
-Future<bool> unlock(String password)            // POST /api/v1/auth/verify-password
-void startTimer()                               // dipanggil saat AppLifecycleState.paused
-void cancelTimer()                              // dipanggil saat AppLifecycleState.resumed
+void lock()
+Future<bool> unlock(String password)   // POST /api/v1/auth/verify-password
+void startTimer()
+void cancelTimer()
 
 final sessionLockProvider = StateNotifierProvider<SessionLockNotifier, SessionLockState>
 
-// Durasi lock (dari Hive settings, default 5 menit)
 final lockDurationProvider = Provider<int>((ref) {
   return Hive.box('app_settings').get('lock_minutes', defaultValue: 5);
 });
 ```
 
-**Digunakan di:** `LoginScreen`, `SessionLockScreen`, `SplashScreen`, `app.dart` (lifecycle observer)
+**Digunakan di:** `LoginScreen`, `SessionLockScreen`, `SplashScreen`, `app.dart`
+
+---
+
+## 👤 UserModel (updated)
+
+```dart
+class UserModel {
+  final int id;
+  final String name;
+  final String operatorNumber;   // always String — leading zeros preserved
+  final String role;             // 'admin' or 'operator'
+  final String position;         // NOT NULL: "Engineer", "Supervisor",
+                                 // "Assistant Supervisor", "Operator Mix Material", "Operator"
+  final String? department;      // nullable: "Engineering", "Extrusion 1", "Extrusion 2 & 3"
+  final String? dateJoined;
+  final String? workingDuration; // dari API /operators/{id}
+  final bool isActive;
+
+  // Display helper
+  String get displayRole => position; // tampilkan position, bukan role enum
+}
+```
+
+**Displayed after login:**
+```
+Jeeva
+03948 · Supervisor · Extrusion 1
+```
 
 ---
 
@@ -79,10 +108,8 @@ final lockDurationProvider = Provider<int>((ref) {
 
 ### `machineListProvider`
 ```dart
-// List mesin aktif — termasuk input_mode dan is_configured
 final machineListProvider = AsyncNotifierProvider<MachineListNotifier, List<MachineModel>>
 
-// Model tambahan
 class MachineModel {
   final int id;
   final String machineNumber;
@@ -101,7 +128,7 @@ final machineStatusListProvider = AsyncNotifierProvider<MachineStatusNotifier, L
 class MachineStatusModel {
   final int machineId;
   final String machineNumber;
-  final bool? machineStatus;    // null jika belum pernah ada log
+  final bool? machineStatus;
   final String inputMode;
   final DateTime? lastLoggedAt;
   final String? operatorName;
@@ -112,11 +139,28 @@ class MachineStatusModel {
 ### `activeHeatersProvider(machineId)`
 ```dart
 final activeHeatersProvider = AsyncNotifierProviderFamily<ActiveHeatersNotifier, List<HeaterConfigModel>, int>
+
+class HeaterConfigModel {
+  final int id;
+  final int machineId;
+  final String? screwName;    // null = single screw, "A-OUT"/"B-MID"/"C-INNER" = multi-screw
+  final String zoneName;      // "C1", "C2", "AD", "CF", "D1", etc.
+  final int orderPosition;
+  final bool isActive;
+
+  // Helper
+  bool get isMultiScrew => screwName != null;
+}
+
+// UI grouping logic:
+// final hasMultiScrew = heaters.any((h) => h.screwName != null);
+// if (hasMultiScrew) → group by screwName, render with header
+// else → flat list, no headers
 ```
 
 ---
 
-## 🤖 iot_provider.dart *(baru)*
+## 🤖 iot_provider.dart
 
 **File:** `providers/iot_provider.dart`
 
@@ -127,7 +171,7 @@ class IotSensorModel {
   final double? rpm;
   final double? lineSpeed;
   final double? blowerHz;
-  final List<IotHeaterReading> heaterData;  // [{zone: "C1", temp: 180.0}, ...]
+  final List<IotHeaterReading> heaterData;
   final DateTime recordedAt;
 }
 
@@ -136,24 +180,90 @@ class IotHeaterReading {
   final double temp;
 }
 
-// Provider family — fetch data ESP32 terbaru untuk mesin tertentu
-// Dipanggil otomatis saat operator pilih mesin dengan input_mode = 'iot'
+// IoT pilot machines: A3 and B10
 final iotSensorProvider = AsyncNotifierProviderFamily<IotSensorNotifier, IotSensorModel?, int>
 
 class IotSensorNotifier extends FamilyAsyncNotifier<IotSensorModel?, int> {
   // GET /api/v1/iot/readings/latest/{machineId}
-  // Return null jika 404 (belum ada data ESP32)
-  Future<void> refresh()  // panggil manual atau auto-refresh tiap 30 detik
+  // Returns null if 404 (no ESP32 data yet)
+  Future<void> refresh()  // auto-refresh every 30 seconds
 }
 ```
 
 **Digunakan di:** `OperatorHomeScreen` dan `ParameterScreen`
-- Saat `input_mode == 'iot'`: watch `iotSensorProvider(machineId)` → auto-fill field RPM, Speed, Heater
-- Field-field ini ditampilkan sebagai `TextFormField(enabled: false)` dengan nilai dari provider
 
 ---
 
-## 📝 log_form_provider.dart
+## 🏢 customer_provider.dart *(baru)*
+
+**File:** `providers/customer_provider.dart`
+
+```dart
+class CustomerModel {
+  final int id;
+  final String name;
+  final bool isActive;
+}
+
+// List semua customer aktif
+final customerListProvider = AsyncNotifierProvider<CustomerListNotifier, List<CustomerModel>>
+
+class CustomerListNotifier extends AsyncNotifier<List<CustomerModel>> {
+  // GET /api/v1/customers
+}
+```
+
+**Digunakan di:** `OperatorHomeScreen`, `ParameterScreen`, `ProductScreen`
+
+---
+
+## 📦 product_provider.dart (updated)
+
+**File:** `providers/product_provider.dart`
+
+```dart
+class ProductModel {
+  final int id;
+  final int customerId;
+  final String customerName;
+  final String itemName;
+  final String revision;
+  final int layer;
+  final double density;
+  final double thickness;
+  final double width;
+  final double? lengthPerRoll;
+  final String plasticType;
+  final bool isActive;
+}
+
+// Semua produk aktif
+final productListProvider = AsyncNotifierProvider<ProductListNotifier, List<ProductModel>>
+
+// Produk filter by customer — digunakan di form operator
+final productByCustomerProvider = AsyncNotifierProviderFamily<ProductByCustomerNotifier, List<ProductModel>, int>
+
+class ProductByCustomerNotifier extends FamilyAsyncNotifier<List<ProductModel>, int> {
+  // GET /api/v1/products?customer_id={arg}
+  // arg = customerId
+}
+```
+
+**Flow di form operator:**
+```dart
+// Step 1: operator pilih customer
+ref.read(logFormProvider.notifier).setCustomer(customer);
+
+// Step 2: watch products untuk customer tersebut
+final products = ref.watch(productByCustomerProvider(selectedCustomer.id));
+
+// Step 3: operator pilih product dari filtered list
+ref.read(logFormProvider.notifier).setProduct(product);
+```
+
+---
+
+## 📝 log_form_provider.dart (updated)
 
 ```dart
 class LogFormState {
@@ -162,36 +272,40 @@ class LogFormState {
   final int? selectedShift;
   final bool machineStatus;
   final String offNote;
+  final CustomerModel? selectedCustomer;   // ← NEW
   final ProductModel? selectedProduct;
   final double? rpm;
   final double? lineSpeed;
   final double? blowerHz;
   final double? stabilizerSize;
-  final Map<int, double> heaterValues;      // {heater_config_id: temperature}
+  final Map<int, double> heaterValues;     // {heater_config_id: temperature}
   final bool isSubmitting;
   final String? submitError;
-  final bool isIotMode;                      // true jika mesin.inputMode == 'iot'
+  final bool isIotMode;
 }
 
 class LogFormNotifier extends StateNotifier<LogFormState>
 // Actions
-void setMachine(MachineModel machine)        // juga set isIotMode
+void setMachine(MachineModel machine)
 void setOperator(UserModel operator)
 void setShift(int shift)
 void setMachineStatus(bool status)
 void setOffNote(String note)
+void setCustomer(CustomerModel customer)   // ← NEW — also clears selectedProduct
 void setProduct(ProductModel product)
-void setRpm(double? value)                   // ignored jika isIotMode = true
-void setLineSpeed(double? value)             // ignored jika isIotMode = true
+void setRpm(double? value)
+void setLineSpeed(double? value)
 void setBlowerHz(double? value)
 void setStabilizerSize(double? value)
 void setHeaterValue(int configId, double temp)
-void applyIotData(IotSensorModel iot)        // auto-fill dari ESP32 data
+void applyIotData(IotSensorModel iot)
 Future<bool> submit()
 void reset()
 
 final logFormProvider = StateNotifierProvider<LogFormNotifier, LogFormState>
 ```
+
+> **Note:** `setCustomer()` harus clear `selectedProduct` — karena product list akan berubah saat customer berubah.
 
 ---
 
@@ -209,7 +323,6 @@ class CalculationResult {
   final String? errorMessage;
 }
 
-// Derived — re-hitung otomatis setiap logFormProvider berubah
 final calculationProvider = Provider<CalculationResult>((ref) {
   final form = ref.watch(logFormProvider);
   final machine = form.selectedMachine;
@@ -222,7 +335,6 @@ final calculationProvider = Provider<CalculationResult>((ref) {
 ## 📜 log_provider.dart
 
 ```dart
-// History paginated
 class LogHistoryState {
   final List<MachineLogModel> logs;
   final int currentPage;
@@ -231,7 +343,6 @@ class LogHistoryState {
 }
 final logHistoryProvider = AsyncNotifierProvider<LogHistoryNotifier, LogHistoryState>
 
-// Grafik yield
 class YieldPoint {
   final DateTime loggedAt;
   final double yieldValue;
@@ -244,16 +355,8 @@ final yieldChartProvider = AsyncNotifierProviderFamily<YieldChartNotifier, List<
 ## 🌐 connectivity_provider.dart
 
 ```dart
-// Stream status jaringan
 final connectivityProvider = StreamProvider<bool>
-
-// Jumlah log pending di Hive queue
 final offlineQueueCountProvider = Provider<int>((ref) => Hive.box('pending_logs').length)
-
-// Auto-flush saat online (pasang di app.dart):
-// ref.listen(connectivityProvider, (_, next) {
-//   if (next.value == true) OfflineQueueService().flushAll(...);
-// });
 ```
 
 ---
@@ -262,8 +365,7 @@ final offlineQueueCountProvider = Provider<int>((ref) => Hive.box('pending_logs'
 
 ```dart
 final themeProvider = StateNotifierProvider<ThemeNotifier, ThemeMode>
-// Disimpan di Hive box 'app_settings', key 'theme'
-// Actions: toggle(), setMode(ThemeMode)
+// Stored in Hive box 'app_settings', key 'theme'
 ```
 
 ---
@@ -272,16 +374,21 @@ final themeProvider = StateNotifierProvider<ThemeNotifier, ThemeMode>
 
 ```
 authProvider
-    └── currentUserProvider
+    └── currentUserProvider (includes position, department)
     └── sessionLockProvider (timer saat app paused)
 
+customerListProvider
+    └── productByCustomerProvider(customerId)
+          └── logFormProvider.selectedProduct
+
 machineListProvider
-    └── activeHeatersProvider(id)
-    └── iotSensorProvider(id)      ← fetch jika input_mode = 'iot'
+    └── activeHeatersProvider(id)    ← includes screw_name
+    └── iotSensorProvider(id)        ← fetch if input_mode = 'iot' (A3, B10)
 
 logFormProvider
     └── calculationProvider (watch)
-    └── applyIotData() ← dipanggil saat iotSensorProvider selesai load
+    └── applyIotData() ← called via ref.listen(iotSensorProvider)
+    └── setCustomer() → clears selectedProduct
 
 connectivityProvider
     └── offlineQueueCountProvider
@@ -292,8 +399,11 @@ connectivityProvider
 
 ## 📌 Catatan Penting
 
-1. `iotSensorProvider` hanya di-fetch jika mesin yang dipilih `input_mode == 'iot'`
+1. `iotSensorProvider` hanya di-fetch jika `input_mode == 'iot'` — saat ini hanya A3 dan B10
 2. `sessionLockProvider` timer dimulai di `AppLifecycleObserver` — pasang di `app.dart`
 3. `calculationProvider` adalah derived (sync) — tidak perlu async
 4. `logFormProvider.applyIotData()` dipanggil via `ref.listen(iotSensorProvider(...), ...)` di OperatorHomeScreen
 5. Field RPM, Line Speed, Heater di UI cek `form.isIotMode` → jika true, `enabled: false`
+6. `setCustomer()` harus clear `selectedProduct` — product list berubah saat customer berubah
+7. Heater zones: cek `screwName != null` → tampil grouped, else → flat list
+8. `UserModel.position` adalah NOT NULL — selalu ada value untuk display

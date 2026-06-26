@@ -1,5 +1,5 @@
 # FOLDER_STRUCTURE.md — Struktur Direktori Project
-> **Versi 1.2** — Ditambahkan: IoT files, Session Lock, Display Controller.
+> **Versi 1.3** — Added: Customer files, ProductImportService, screw_name migration, updated models.
 
 ---
 
@@ -18,43 +18,48 @@ extrusion-monitor/
 │   │   ├── Controllers/
 │   │   │   ├── Api/V1/
 │   │   │   │   ├── AuthController.php
+│   │   │   │   ├── CustomerController.php            ← BARU: CRUD customers
 │   │   │   │   ├── MachineController.php
 │   │   │   │   ├── HeaterConfigController.php
-│   │   │   │   ├── DeviceTokenController.php     ← generate/revoke ESP32 token
-│   │   │   │   ├── IotController.php             ← POST sensor readings, GET latest
-│   │   │   │   ├── ProductController.php
-│   │   │   │   ├── UserController.php            ← + delete + password reset
+│   │   │   │   ├── DeviceTokenController.php
+│   │   │   │   ├── IotController.php
+│   │   │   │   ├── ProductController.php             ← + import Excel endpoint
+│   │   │   │   ├── UserController.php                ← + delete + password reset
 │   │   │   │   ├── LogController.php
-│   │   │   │   ├── DisplaySettingsController.php ← GET + PUT display config
+│   │   │   │   ├── DisplaySettingsController.php
 │   │   │   │   └── ExportController.php
 │   │   │   │
 │   │   │   └── Web/
 │   │   │       ├── AuthController.php
 │   │   │       ├── DashboardController.php
-│   │   │       ├── DisplayController.php         ← GET /display/{token} (public)
+│   │   │       ├── DisplayController.php
 │   │   │       ├── PreviewController.php
 │   │   │       ├── HistoryController.php
 │   │   │       ├── ParameterController.php
 │   │   │       ├── SettingController.php
 │   │   │       ├── ProductController.php
+│   │   │       ├── CustomerController.php            ← BARU
 │   │   │       └── UserController.php
 │   │   │
 │   │   ├── Middleware/
-│   │   │   ├── CheckRole.php                     ← cek role admin/operator
-│   │   │   └── CheckDeviceToken.php              ← cek X-Device-Token (ESP32)
+│   │   │   ├── CheckRole.php
+│   │   │   └── CheckDeviceToken.php
 │   │   │
 │   │   └── Requests/
 │   │       ├── Auth/LoginRequest.php
+│   │       ├── Customer/StoreCustomerRequest.php     ← BARU
+│   │       ├── Customer/UpdateCustomerRequest.php    ← BARU
 │   │       ├── Machine/StoreMachineRequest.php
 │   │       ├── Machine/UpdateMachineRequest.php
 │   │       ├── HeaterConfig/StoreHeaterConfigRequest.php
-│   │       ├── Iot/StoreIotReadingRequest.php    ← validasi payload ESP32
-│   │       ├── Product/StoreProductRequest.php
+│   │       ├── Iot/StoreIotReadingRequest.php
+│   │       ├── Product/StoreProductRequest.php       ← + customer_id, revision
 │   │       ├── Product/UpdateProductRequest.php
-│   │       ├── User/StoreUserRequest.php
+│   │       ├── Product/ImportProductRequest.php      ← BARU: validasi file Excel
+│   │       ├── User/StoreUserRequest.php             ← + position, department
 │   │       ├── User/UpdateUserRequest.php
-│   │       ├── User/ResetPasswordRequest.php     ← admin reset password user
-│   │       ├── Log/StoreLogRequest.php
+│   │       ├── User/ResetPasswordRequest.php
+│   │       ├── Log/StoreLogRequest.php               ← + customer_id
 │   │       └── Display/UpdateDisplaySettingsRequest.php
 │   │
 │   ├── Jobs/
@@ -62,45 +67,49 @@ extrusion-monitor/
 │   │   └── ExportExcelJob.php
 │   │
 │   ├── Models/
-│   │   ├── User.php
+│   │   ├── User.php                                  ← + position, department
+│   │   ├── Customer.php                              ← BARU
 │   │   ├── Machine.php
-│   │   ├── HeaterConfig.php
-│   │   ├── Product.php
-│   │   ├── MachineLog.php
+│   │   ├── HeaterConfig.php                          ← + screw_name
+│   │   ├── Product.php                               ← + customer_id, revision, etc.
+│   │   ├── MachineLog.php                            ← + customer_id
 │   │   ├── HeaterValue.php
-│   │   ├── IotSensorReading.php                 ← model baru
-│   │   ├── DeviceToken.php                      ← model baru
-│   │   └── DisplaySetting.php                   ← model baru (single row)
+│   │   ├── IotSensorReading.php
+│   │   ├── DeviceToken.php
+│   │   └── DisplaySetting.php
 │   │
 │   └── Services/
 │       ├── CalculationService.php
-│       └── ExportService.php
+│       ├── ExportService.php
+│       └── ProductImportService.php                  ← BARU: import Excel 1000+ produk
 │
 ├── database/
 │   ├── migrations/
-│   │   ├── 0001_01_01_000000_create_users_table.php
-│   │   ├── 2025_01_01_100000_create_machines_table.php
-│   │   ├── 2025_01_01_100001_create_heater_configs_table.php
-│   │   ├── 2025_01_01_100002_create_products_table.php
-│   │   ├── 2025_01_01_100003_create_machine_logs_table.php
-│   │   ├── 2025_01_01_100004_create_heater_values_table.php
-│   │   ├── 2025_01_01_100005_create_iot_sensor_readings_table.php  ← baru
-│   │   ├── 2025_01_01_100006_create_device_tokens_table.php        ← baru
-│   │   └── 2025_01_01_100007_create_display_settings_table.php     ← baru
+│   │   ├── 0001_01_01_000000_create_users_table.php      ← + position NOT NULL, department nullable
+│   │   ├── 2025_01_01_100000_create_customers_table.php  ← BARU
+│   │   ├── 2025_01_01_100001_create_machines_table.php
+│   │   ├── 2025_01_01_100002_create_heater_configs_table.php  ← + screw_name nullable
+│   │   ├── 2025_01_01_100003_create_products_table.php        ← + customer_id, revision, etc.
+│   │   ├── 2025_01_01_100004_create_machine_logs_table.php    ← + customer_id snapshot
+│   │   ├── 2025_01_01_100005_create_heater_values_table.php
+│   │   ├── 2025_01_01_100006_create_iot_sensor_readings_table.php
+│   │   ├── 2025_01_01_100007_create_device_tokens_table.php
+│   │   └── 2025_01_01_100008_create_display_settings_table.php
 │   │
 │   └── seeders/
 │       ├── DatabaseSeeder.php
-│       ├── UserSeeder.php
-│       ├── MachineSeeder.php
-│       ├── HeaterConfigSeeder.php
-│       ├── ProductSeeder.php
-│       └── DisplaySettingSeeder.php                                ← baru (seed baris default)
+│       ├── UserSeeder.php                            ← 51 users nyata + position + department
+│       ├── CustomerSeeder.php                        ← BARU: 4 contoh customer
+│       ├── MachineSeeder.php                         ← 62 mesin, A3+B10 = iot
+│       ├── HeaterConfigSeeder.php                    ← EXT1 (single) + EXT2 (multi-screw)
+│       ├── ProductSeeder.php                         ← 2 contoh, import nyata via Excel
+│       └── DisplaySettingSeeder.php
 │
 ├── resources/views/
 │   ├── layouts/
 │   │   ├── app.blade.php
 │   │   ├── auth.blade.php
-│   │   └── display.blade.php                    ← layout khusus monitor dinding (tanpa sidebar)
+│   │   └── display.blade.php
 │   ├── components/
 │   │   ├── machine-card.blade.php
 │   │   ├── yield-chart.blade.php
@@ -108,23 +117,24 @@ extrusion-monitor/
 │   ├── auth/login.blade.php
 │   ├── dashboard/index.blade.php
 │   ├── display/
-│   │   ├── index.blade.php                      ← /display/{token} — fullscreen grid
-│   │   └── preview.blade.php                    ← /preview — preview biasa dengan config panel
+│   │   ├── index.blade.php
+│   │   └── preview.blade.php
 │   ├── history/index.blade.php
 │   ├── parameter/index.blade.php
 │   ├── setting/
 │   │   ├── index.blade.php
 │   │   ├── heater.blade.php
-│   │   └── display.blade.php                    ← konfigurasi kolom, interval, token publik
+│   │   └── display.blade.php
 │   ├── product/index.blade.php
+│   ├── customer/index.blade.php                     ← BARU
 │   └── user/index.blade.php
 │
 ├── routes/
 │   ├── api.php
-│   ├── web.php                                  ← tambah Route::get('/display/{token}', ...)
+│   ├── web.php
 │   └── channels.php
 │
-├── storage/exports/                             ← hasil export PDF/Excel (auto-clean)
+├── storage/exports/
 └── .env
 ```
 
@@ -135,7 +145,7 @@ extrusion-monitor/
 ```
 lib/
 ├── main.dart
-├── app.dart                                     ← AppLifecycleObserver untuk session lock
+├── app.dart
 │
 ├── core/
 │   ├── constants/
@@ -143,41 +153,44 @@ lib/
 │   │   ├── app_sizes.dart
 │   │   └── api_endpoints.dart
 │   ├── theme/app_theme.dart
-│   ├── router/app_router.dart                   ← redirect ke SessionLockScreen jika terkunci
+│   ├── router/app_router.dart
 │   ├── network/
 │   │   ├── dio_client.dart
 │   │   └── auth_interceptor.dart
 │   └── utils/
 │       ├── calculation_utils.dart
 │       ├── offline_queue_service.dart
-│       └── session_lock_service.dart            ← timer + lock logic
+│       └── session_lock_service.dart
 │
 ├── data/
 │   ├── models/
-│   │   ├── user_model.dart
-│   │   ├── machine_model.dart                   ← + input_mode, is_configured
-│   │   ├── heater_config_model.dart
-│   │   ├── product_model.dart
-│   │   ├── machine_log_model.dart
+│   │   ├── user_model.dart               ← + position (NOT NULL), department (nullable)
+│   │   ├── customer_model.dart           ← BARU
+│   │   ├── machine_model.dart
+│   │   ├── heater_config_model.dart      ← + screw_name (nullable)
+│   │   ├── product_model.dart            ← + customer_id, revision, length_per_roll, plastic_type
+│   │   ├── machine_log_model.dart        ← + customer_id, customer_name
 │   │   ├── heater_value_model.dart
 │   │   ├── machine_status_model.dart
-│   │   └── iot_sensor_model.dart                ← baru
+│   │   └── iot_sensor_model.dart
 │   │
 │   └── repositories/
-│       ├── auth_repository.dart                 ← + verifyPassword()
-│       ├── machine_repository.dart              ← + generateDeviceToken(), revokeToken()
-│       ├── product_repository.dart
-│       ├── operator_repository.dart             ← + deleteUser(), resetPassword()
-│       ├── log_repository.dart
-│       └── iot_repository.dart                  ← baru: getLatestSensor()
+│       ├── auth_repository.dart
+│       ├── customer_repository.dart      ← BARU: getCustomers()
+│       ├── machine_repository.dart
+│       ├── iot_repository.dart
+│       ├── product_repository.dart       ← + getProductsByCustomer(), importExcel()
+│       ├── operator_repository.dart
+│       └── log_repository.dart
 │
 ├── providers/
-│   ├── auth_provider.dart                       ← + sessionLockProvider
+│   ├── auth_provider.dart
 │   ├── machine_provider.dart
-│   ├── iot_provider.dart                        ← baru: iotSensorProvider(machineId)
-│   ├── product_provider.dart
+│   ├── iot_provider.dart
+│   ├── customer_provider.dart            ← BARU: customerListProvider
+│   ├── product_provider.dart             ← + productByCustomerProvider(customerId)
 │   ├── operator_provider.dart
-│   ├── log_form_provider.dart                   ← + isIotMode, applyIotData()
+│   ├── log_form_provider.dart            ← + selectedCustomer, setCustomer()
 │   ├── calculation_provider.dart
 │   ├── log_provider.dart
 │   ├── connectivity_provider.dart
@@ -190,34 +203,35 @@ lib/
     │   ├── capacity_indicator.dart
     │   ├── machine_status_badge.dart
     │   ├── offline_badge.dart
-    │   ├── iot_badge.dart                       ← baru: badge "IoT" di field auto-filled
+    │   ├── iot_badge.dart
     │   └── loading_overlay.dart
     │
     ├── auth/screens/
     │   ├── login_screen.dart
-    │   └── session_lock_screen.dart             ← baru: input password untuk unlock
+    │   └── session_lock_screen.dart
     │
     ├── operator/screens/
-    │   ├── operator_home_screen.dart            ← + IoT mode handling
+    │   ├── operator_home_screen.dart     ← + customer selector, multi-screw heater grouping
     │   └── operator_user_screen.dart
     │
     └── admin/screens/
-        ├── admin_home_screen.dart
-        ├── engineering_screen.dart
+        ├── admin_home_screen.dart        ← ✅ Done (Sprint 10)
+        ├── engineering_screen.dart       ← ✅ Done (Sprint 10)
         ├── history_screen.dart
-        ├── parameter_screen.dart
+        ├── parameter_screen.dart         ← + customer selector, multi-screw heater grouping
         ├── setting_screen.dart
-        ├── setting_heater_screen.dart
-        ├── setting_iot_screen.dart              ← baru: manage device token per mesin
-        ├── product_screen.dart
-        └── admin_user_screen.dart               ← + delete + reset password
+        ├── setting_heater_screen.dart    ← + screw_name support
+        ├── setting_iot_screen.dart
+        ├── product_screen.dart           ← + import Excel button
+        ├── customer_screen.dart          ← BARU: CRUD customers
+        └── admin_user_screen.dart
 ```
 
 ---
 
 ## Template `.env` Laravel
 ```env
-APP_NAME="Extrusion Monitor"
+APP_NAME="ExtruVision"
 APP_ENV=production
 APP_KEY=
 APP_DEBUG=false

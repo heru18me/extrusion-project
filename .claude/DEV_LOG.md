@@ -296,11 +296,26 @@ if ($user->machineLogs()->exists()) {
 | 7 | Flutter Setup + Auth + Session Lock | ✅ Done |
 | 8 | Operator Form + Calculations | ✅ Done |
 | 9 | IoT Auto-fill + Offline Queue | ✅ Done |
-| 9+ | UI Improvements OperatorHomeScreen | 🔄 In Progress |
-| 10 | Flutter Admin Screens | ⏳ Pending |
+| 9+ | UI Improvements OperatorHomeScreen | ✅ Done |
+| **10** | **Flutter Admin Screens** | **🔄 In Progress** |
+| 10+ | Backend scope changes (customers, screw_name, position) | 🔄 Pending |
 | 11-14 | Web Dashboard | ⏳ Pending |
-| 15-16 | IoT Integration | ⏳ Pending |
+| 15-16 | IoT Integration (A3 + B10) | ⏳ Pending |
 | 17 | Deploy BizNet GIO | ⏳ Pending |
+
+### Sprint 10 Detail:
+| Screen | Status |
+|--------|--------|
+| AdminHomeScreen | ✅ Done |
+| EngineeringScreen | ✅ Done |
+| HistoryScreen | ⏳ Pending |
+| ParameterScreen | ⏳ Pending |
+| SettingScreen | ⏳ Pending |
+| SettingHeaterScreen | ⏳ Pending |
+| SettingIotScreen | ⏳ Pending |
+| ProductScreen | ⏳ Pending |
+| CustomerScreen | ⏳ Pending |
+| AdminUserScreen | ⏳ Pending |
 
 ---
 
@@ -316,16 +331,19 @@ if ($user->machineLogs()->exists()) {
 ### Screenshot yang Perlu Diambil untuk BAB 4:
 - [ ] Splash screen
 - [ ] Login screen
-- [ ] OperatorHomeScreen (Machine Setup)
-- [ ] OperatorHomeScreen (Machine Parameters — IoT mode)
-- [ ] OperatorHomeScreen (Heater Zones)
+- [ ] OperatorHomeScreen (Machine Setup + Customer/Product selector)
+- [ ] OperatorHomeScreen (Machine Parameters — IoT mode, A3 or B10)
+- [ ] OperatorHomeScreen (Heater Zones — multi-screw grouping)
 - [ ] OperatorHomeScreen (Calculated Results)
 - [ ] Machine OFF dengan quick remarks chips
 - [ ] Session Lock screen
-- [ ] My Profile screen
+- [ ] My Profile screen (with position + department)
 - [ ] About screen
-- [ ] Admin Home screen (nanti)
-- [ ] Engineering screen/chart (nanti)
+- [ ] AdminHomeScreen — machine grid all groups (A/B/C/D)
+- [ ] EngineeringScreen — yield chart with machine selector
+- [ ] HistoryScreen (nanti)
+- [ ] SettingScreen (nanti)
+- [ ] CustomerScreen (nanti)
 
 ---
 

@@ -1,5 +1,5 @@
 # NAMING.md — Standar Penamaan Project
-> **Versi 1.2** — Ditambahkan: IoT, Session Lock, Display, Device Token naming.
+> **Versi 1.3** — Added: Customer model/controller, updated migrations, position/department in users.
 
 ---
 
@@ -8,6 +8,7 @@
 | Entity | Class | File |
 |--------|-------|------|
 | User/Operator | `User` | `User.php` |
+| Customer | `Customer` | `Customer.php` |
 | Mesin | `Machine` | `Machine.php` |
 | Heater Config | `HeaterConfig` | `HeaterConfig.php` |
 | Produk | `Product` | `Product.php` |
@@ -24,6 +25,7 @@
 | Fungsi | Class | File |
 |--------|-------|------|
 | Auth | `AuthController` | `AuthController.php` |
+| Customer | `CustomerController` | `CustomerController.php` |
 | Mesin | `MachineController` | `MachineController.php` |
 | Zona Heater | `HeaterConfigController` | `HeaterConfigController.php` |
 | Device Token ESP32 | `DeviceTokenController` | `DeviceTokenController.php` |
@@ -49,6 +51,7 @@
 | Setting | `SettingController` | `SettingController.php` |
 | Produk Web | `ProductController` | `ProductController.php` |
 | User Web | `UserController` | `UserController.php` |
+| Customer Web | `CustomerController` | `CustomerController.php` |
 
 ---
 
@@ -66,6 +69,8 @@
 | Aksi | Class | File |
 |------|-------|------|
 | Login | `LoginRequest` | `Auth/LoginRequest.php` |
+| Store Customer | `StoreCustomerRequest` | `Customer/StoreCustomerRequest.php` |
+| Update Customer | `UpdateCustomerRequest` | `Customer/UpdateCustomerRequest.php` |
 | Store Machine | `StoreMachineRequest` | `Machine/StoreMachineRequest.php` |
 | Update Machine | `UpdateMachineRequest` | `Machine/UpdateMachineRequest.php` |
 | Store Heater | `StoreHeaterConfigRequest` | `HeaterConfig/StoreHeaterConfigRequest.php` |
@@ -86,6 +91,7 @@
 |------|-------|------|
 | Kalkulasi server | `CalculationService` | `Services/CalculationService.php` |
 | Export PDF/Excel | `ExportService` | `Services/ExportService.php` |
+| Import Produk | `ProductImportService` | `Services/ProductImportService.php` |
 | Event broadcast | `MachineLogUpdated` | `Events/MachineLogUpdated.php` |
 | Job export PDF | `ExportPdfJob` | `Jobs/ExportPdfJob.php` |
 | Job export Excel | `ExportExcelJob` | `Jobs/ExportExcelJob.php` |
@@ -96,17 +102,21 @@
 ## ⚙️ Laravel — Seeders & Migrations
 
 ```
-Seeders: UserSeeder, MachineSeeder, HeaterConfigSeeder, ProductSeeder, DisplaySettingSeeder
+Seeders:
+  UserSeeder, CustomerSeeder, MachineSeeder,
+  HeaterConfigSeeder, ProductSeeder, DisplaySettingSeeder
+
 Migrations (urutan):
-  000000_create_users_table
-  100000_create_machines_table
-  100001_create_heater_configs_table
-  100002_create_products_table
-  100003_create_machine_logs_table
-  100004_create_heater_values_table
-  100005_create_iot_sensor_readings_table
-  100006_create_device_tokens_table
-  100007_create_display_settings_table
+  000000_create_users_table               ← + position (NOT NULL), department (nullable)
+  100000_create_customers_table           ← BARU
+  100001_create_machines_table
+  100002_create_heater_configs_table      ← + screw_name (nullable)
+  100003_create_products_table            ← + customer_id, revision, length_per_roll, plastic_type
+  100004_create_machine_logs_table        ← + customer_id (snapshot)
+  100005_create_heater_values_table
+  100006_create_iot_sensor_readings_table
+  100007_create_device_tokens_table
+  100008_create_display_settings_table
 ```
 
 ---
@@ -116,6 +126,7 @@ Migrations (urutan):
 | Entity | Class | File |
 |--------|-------|------|
 | User | `UserModel` | `user_model.dart` |
+| Customer | `CustomerModel` | `customer_model.dart` |
 | Mesin | `MachineModel` | `machine_model.dart` |
 | Heater Config | `HeaterConfigModel` | `heater_config_model.dart` |
 | Produk | `ProductModel` | `product_model.dart` |
@@ -131,6 +142,7 @@ Migrations (urutan):
 | Fungsi | Class | File |
 |--------|-------|------|
 | Auth | `AuthRepository` | `auth_repository.dart` |
+| Customer | `CustomerRepository` | `customer_repository.dart` |
 | Mesin | `MachineRepository` | `machine_repository.dart` |
 | IoT Sensor | `IotRepository` | `iot_repository.dart` |
 | Produk | `ProductRepository` | `product_repository.dart` |
@@ -146,7 +158,8 @@ Migrations (urutan):
 | `authProvider`, `currentUserProvider`, `sessionLockProvider` | `auth_provider.dart` |
 | `machineListProvider`, `machineStatusListProvider`, `activeHeatersProvider` | `machine_provider.dart` |
 | `iotSensorProvider` | `iot_provider.dart` |
-| `productListProvider` | `product_provider.dart` |
+| `customerListProvider` | `customer_provider.dart` |
+| `productListProvider`, `productByCustomerProvider` | `product_provider.dart` |
 | `operatorListProvider`, `operatorDetailProvider` | `operator_provider.dart` |
 | `logFormProvider` | `log_form_provider.dart` |
 | `calculationProvider` | `calculation_provider.dart` |
@@ -172,6 +185,7 @@ Migrations (urutan):
 | Setting Heater | `SettingHeaterScreen` | `admin/screens/setting_heater_screen.dart` |
 | Setting IoT | `SettingIotScreen` | `admin/screens/setting_iot_screen.dart` |
 | Product | `ProductScreen` | `admin/screens/product_screen.dart` |
+| Customer | `CustomerScreen` | `admin/screens/customer_screen.dart` |
 | Admin User | `AdminUserScreen` | `admin/screens/admin_user_screen.dart` |
 
 ---
@@ -206,5 +220,6 @@ Migrations (urutan):
 '/admin/setting/heater/:id'    → SettingHeaterScreen
 '/admin/setting/iot/:id'       → SettingIotScreen
 '/admin/product'               → ProductScreen
+'/admin/customer'              → CustomerScreen
 '/admin/user'                  → AdminUserScreen
 ```

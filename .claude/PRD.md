@@ -2,7 +2,7 @@
 
 # Sistem Monitoring Performa Mesin Ekstrusi Plastik
 
-> **Versi:** 1.2 — Ditambahkan: IoT Hybrid, Session Lock, Fullscreen Grid Display, Admin User Management.
+> **Versi:** 1.3 — Added: Customers table, position/department in users, screw_name in heater_configs, 62 machines (EXT1+EXT2), IoT pilot A3+B10, product import Excel.
 
 ---
 
@@ -55,6 +55,12 @@ Membangun sistem monitoring dua platform (Mobile Flutter + Web Laravel) yang mem
 | 26  | **Display token publik untuk monitor dinding (tanpa login)**     | Sedang    |
 | 27  | **Fullscreen grid konfigurasi: kolom & interval slide**          | Sedang    |
 | 28  | Backup database otomatis harian                                  | Sedang    |
+| 29  | **Manajemen customer — CRUD, relasi ke produk**                  | Tinggi    |
+| 30  | **Operator form: filter produk by customer dulu**                | Tinggi    |
+| 31  | **Jabatan (position) & departemen ditampilkan setelah login**    | Sedang    |
+| 32  | **Multi-screw heater — grouping per screw di form input**        | Sedang    |
+| 33  | **Import produk via Excel (1000+ item)**                         | Tinggi    |
+| 34  | **Revision tracking — insert row baru, nonaktifkan lama**        | Sedang    |
 
 ---
 
@@ -172,58 +178,60 @@ flowchart TD
 
 #### `users` — perubahan kolom
 
-| Kolom           | Tipe                      | Keterangan                                                                                     |
-| --------------- | ------------------------- | ---------------------------------------------------------------------------------------------- |
-| operator_number | VARCHAR, unique, NOT NULL | dipakai untuk login — simpan sebagai string agar leading zero terjaga (contoh: 001, 849, 1386) |
-| email           | —                         | **dihapus** — aplikasi internal pabrik, tidak pakai email                                      |
-| password        | VARCHAR                   | bcrypt, min 6 char, default: ext123                                                            |
+| Kolom           | Tipe                      | Keterangan |
+| --------------- | ------------------------- | ---------- |
+| operator_number | VARCHAR, unique, NOT NULL | login identifier, string |
+| email           | —                         | **dihapus** |
+| password        | VARCHAR                   | bcrypt, min 6 char, default: ext123 |
+| position        | VARCHAR, NOT NULL         | **BARU** — "Engineer", "Supervisor", dll |
+| department      | VARCHAR, nullable         | **BARU** — "Engineering", "Extrusion 1", dll |
+
+#### `customers` — tabel baru
+
+| Kolom     | Tipe    | Keterangan |
+| --------- | ------- | ---------- |
+| id        | INT PK  | |
+| name      | VARCHAR | "JAPACK'S INC.", "STC COMPANY LIMITED", dll |
+| is_active | BOOLEAN | default true |
 
 #### `machines` — tambah kolom
 
-| Kolom      | Tipe                 | Keterangan                                   |
-| ---------- | -------------------- | -------------------------------------------- |
-| input_mode | ENUM('manual','iot') | default 'manual'; admin bisa ubah kapan saja |
+| Kolom      | Tipe                 | Keterangan |
+| ---------- | -------------------- | ---------- |
+| input_mode | ENUM('manual','iot') | default 'manual'; IoT pilot: A3, B10 |
+
+#### `heater_configs` — tambah kolom
+
+| Kolom      | Tipe             | Keterangan |
+| ---------- | ---------------- | ---------- |
+| screw_name | VARCHAR, nullable | **BARU** — "A-OUT", "B-MID", "C-INNER", null untuk 1 screw |
+
+#### `products` — tambah kolom
+
+| Kolom           | Tipe              | Keterangan |
+| --------------- | ----------------- | ---------- |
+| customer_id     | FK→customers      | **BARU** — NOT NULL |
+| revision        | VARCHAR(10)       | **BARU** — "A","B","1","G", dll |
+| length_per_roll | FLOAT, nullable   | **BARU** — M/roll, referensi saja |
+| plastic_type    | VARCHAR           | **BARU** — default 'PE' |
+
+#### `machine_logs` — tambah kolom
+
+| Kolom       | Tipe              | Keterangan |
+| ----------- | ----------------- | ---------- |
+| customer_id | FK→customers, nullable | **BARU** — snapshot saat log dibuat |
 
 #### `iot_sensor_readings` — tabel baru
 
-| Kolom       | Tipe           | Keterangan                        |
-| ----------- | -------------- | --------------------------------- |
-| id          | INT PK         |                                   |
-| machine_id  | INT FK UNIQUE  | satu baris per mesin (upsert)     |
-| rpm         | FLOAT nullable | dari sensor ESP32                 |
-| line_speed  | FLOAT nullable | dari sensor ESP32                 |
-| blower_hz   | FLOAT nullable | dari sensor ESP32 (jika tersedia) |
-| heater_data | JSON nullable  | `[{"zone":"C1","temp":180}, ...]` |
-| recorded_at | TIMESTAMP      | waktu terakhir ESP32 kirim data   |
+Lihat CONTEXT.md.
 
-> Satu baris per mesin. ESP32 melakukan UPSERT (INSERT … ON DUPLICATE KEY UPDATE).
+#### `device_tokens` — tabel baru
 
-#### `device_tokens` — tabel baru (autentikasi ESP32)
-
-| Kolom        | Tipe               | Keterangan                                  |
-| ------------ | ------------------ | ------------------------------------------- |
-| id           | INT PK             |                                             |
-| machine_id   | INT FK             | token untuk mesin tertentu                  |
-| name         | VARCHAR            | label (misal "ESP32 A1")                    |
-| token        | VARCHAR            | hashed; dikirim via header `X-Device-Token` |
-| is_active    | BOOLEAN            | default true                                |
-| last_used_at | TIMESTAMP nullable |                                             |
-| created_at   | TIMESTAMP          |                                             |
+Lihat CONTEXT.md.
 
 #### `display_settings` — tabel baru (satu baris)
 
-| Kolom            | Tipe             | Keterangan                            |
-| ---------------- | ---------------- | ------------------------------------- |
-| id               | INT PK           | selalu id=1                           |
-| columns          | TINYINT          | jumlah kolom grid (1–4), default 2    |
-| interval_seconds | INT              | detik antar slide (5–60), default 10  |
-| auto_slide       | BOOLEAN          | default true                          |
-| is_public        | BOOLEAN          | aktifkan display token, default false |
-| public_token     | VARCHAR nullable | token untuk URL `/display/{token}`    |
-
-#### `machine_logs` — kolom yang sudah ada (tidak berubah)
-
-Lihat versi sebelumnya. Snapshot columns `snapshot_*` tetap ada.
+Lihat CONTEXT.md.
 
 ---
 

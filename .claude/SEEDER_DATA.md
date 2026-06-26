@@ -1,142 +1,353 @@
 # SEEDER_DATA.md — Data Awal (Seeders)
 
-> **Versi 1.3** — Zona heater diperbarui ke daftar lengkap 12 zona. Data mesin adalah contoh awal — admin menambah & mengkonfigurasi mesin nyata via aplikasi setelah deploy.
+> **Versi 1.4** — Updated: Real machine data (54 mesin), real heater config, real employees, customers table.
 
 ---
 
 ## ⚠️ Catatan Penting
 
-Seeder ini hanya menyediakan **data contoh untuk development dan testing**.
-Data mesin, zona heater, dan produk sesungguhnya dikelola oleh Admin melalui aplikasi — bukan hardcode.
-
-- Mesin baru → Admin tambah via Setting page
-- Zona heater per mesin → Admin set via Setting → Heater per mesin
-- Nama zona dipilih dari daftar: `C1 C2 C3 C4 C5 AD J D1 D2 D3 D4 D5`
+Seeder ini menyediakan **data nyata dari CSV** untuk development dan production awal.
+- Mesin & heater → dari file `HEATER_EXT1.csv`
+- Operator → dari file `LIST_Employee.csv`
+- Customer → diinput manual oleh Admin via aplikasi setelah deploy
+- Produk → import via Excel/CSV oleh Admin (1000+ item)
 
 ---
 
-## 👤 UserSeeder — 6 users
+## 👤 UserSeeder
 
 ```php
 // password semua: ext123
-[
-  ['name'=>'Heru Gunawan',   'operator_number'=>'0000', 'role'=>'admin',    'date_joined'=>'2022-01-01'],
-  ['name'=>'Nafsiah',        'operator_number'=>'849',  'role'=>'operator', 'date_joined'=>'2023-01-15'],
-  ['name'=>'Budi Santoso',   'operator_number'=>'1001', 'role'=>'operator', 'date_joined'=>'2023-03-10'],
-  ['name'=>'Candra Wijaya',  'operator_number'=>'1102', 'role'=>'operator', 'date_joined'=>'2023-06-01'],
-  ['name'=>'Deni Kurniawan', 'operator_number'=>'1386', 'role'=>'operator', 'date_joined'=>'2024-01-20'],
-  ['name'=>'Ahmad',          'operator_number'=>'1431', 'role'=>'operator', 'date_joined'=>'2024-07-05'],
-]
+// Format: [operator_number, name, role, position, department, date_joined]
+
+// === ENGINEERING (Admin) ===
+['1818', 'YEN KAI',       'admin', 'Engineer', 'Engineering', null],
+['0404', 'MOHD AMIRUL',   'admin', 'Engineer', 'Engineering', null],
+['4088', 'HERU GUNAWAN',  'admin', 'Engineer', 'Engineering', null],
+
+// === EXTRUSION 1 ===
+['03948', 'Jeeva',                  'operator', 'Supervisor',           'Extrusion 1', null],
+['02362', 'Sanjay',                 'operator', 'Supervisor',           'Extrusion 1', null],
+['03169', 'Sah Hira Lal',           'operator', 'Assistant Supervisor', 'Extrusion 1', null],
+['03500', 'Ripon',                  'operator', 'Assistant Supervisor', 'Extrusion 1', null],
+['03747', 'Moe Aung',               'operator', 'Assistant Supervisor', 'Extrusion 1', null],
+['03748', 'Kyaw Naing Win',         'operator', 'Operator',             'Extrusion 1', null],
+['03562', 'Yasin mia',              'operator', 'Operator',             'Extrusion 1', null],
+['04065', 'Asaduzaman',             'operator', 'Operator',             'Extrusion 1', null],
+['03749', 'Hla min aung',           'operator', 'Operator',             'Extrusion 1', null],
+['03276', 'Muhd Shaiful',           'operator', 'Operator',             'Extrusion 1', null],
+['03534', 'Md Monir',               'operator', 'Operator',             'Extrusion 1', null],
+['04123', 'Nay thet lin',           'operator', 'Operator',             'Extrusion 1', null],
+['02220', 'Peter',                  'operator', 'Operator',             'Extrusion 1', null],
+['04120', 'Niranjan',               'operator', 'Operator',             'Extrusion 1', null],
+['04029', 'Hem Narayan',            'operator', 'Operator',             'Extrusion 1', null],
+['04036', 'Bhatt Hari Datt',        'operator', 'Operator',             'Extrusion 1', null],
+['04048', 'Wai Yan Phyo',           'operator', 'Operator',             'Extrusion 1', null],
+['04116', 'Bimal',                  'operator', 'Operator',             'Extrusion 1', null],
+['03560', 'Md Alomgir Alom',        'operator', 'Operator',             'Extrusion 1', null],
+['03800', 'Saw Dah Flay See',       'operator', 'Operator',             'Extrusion 1', null],
+['03547', 'Shahin Shak',            'operator', 'Operator',             'Extrusion 1', null],
+['04117', 'Gagan',                  'operator', 'Operator',             'Extrusion 1', null],
+['03994', 'Kishun dev',             'operator', 'Operator',             'Extrusion 1', null],
+['03992', 'Rai Suren',              'operator', 'Operator',             'Extrusion 1', null],
+['03783', 'Than hein soe',          'operator', 'Operator',             'Extrusion 1', null],
+['03275', 'Mizanur',                'operator', 'Operator',             'Extrusion 1', null],
+['04034', 'Badal Prem Singh',       'operator', 'Operator',             'Extrusion 1', null],
+['03407', 'Naing win',              'operator', 'Operator',             'Extrusion 1', null],
+['04060', 'Aung zaw thein',         'operator', 'Operator',             'Extrusion 1', null],
+['04033', 'Devnarayan',             'operator', 'Operator',             'Extrusion 1', null],
+['02940', 'Soe Thu',                'operator', 'Operator',             'Extrusion 1', null],
+['04249', 'Mukhiya chandan kumar',  'operator', 'Operator',             'Extrusion 1', null],
+['04125', 'Phoe phyo aung',         'operator', 'Operator',             'Extrusion 1', null],
+
+// === EXTRUSION 2 & 3 ===
+['03745', 'NAY MYO',        'operator', 'Supervisor',           'Extrusion 2 & 3', null],
+['03286', 'BIKASH SAKAR',   'operator', 'Assistant Supervisor', 'Extrusion 2 & 3', null],
+['04096', 'SHANKAR SUNAR',  'operator', 'Assistant Supervisor', 'Extrusion 2 & 3', null],
+['04051', 'YAR HU KYAW',    'operator', 'Operator',             'Extrusion 2 & 3', null],
+['03775', 'CHAN DHA LAL',    'operator', 'Operator',             'Extrusion 2 & 3', null],
+['03810', 'JU SHWE HLWAY',  'operator', 'Operator',             'Extrusion 2 & 3', null],
+['04127', 'CHAUDHARI NIRAJ','operator', 'Operator',             'Extrusion 2 & 3', null],
+['04251', 'PREM SINGH',     'operator', 'Operator',             'Extrusion 2 & 3', null],
+['03153', 'RANA SANDIP',    'operator', 'Operator',             'Extrusion 2 & 3', null],
+['03548', 'MOHD ABDULLAH',  'operator', 'Operator',             'Extrusion 2 & 3', null],
+['03791', 'LIN LIN AUNG',   'operator', 'Operator',             'Extrusion 2 & 3', null],
+['03499', 'SHOHAN',         'operator', 'Operator',             'Extrusion 2 & 3', null],
+['03528', 'SANTOS MANDAL',  'operator', 'Operator',             'Extrusion 2 & 3', null],
+['04032', 'DHAMI PRAKASH',  'operator', 'Operator',             'Extrusion 2 & 3', null],
+['03247', 'THARU RAMESH',   'operator', 'Operator',             'Extrusion 2 & 3', null],
 ```
 
-> Tidak ada kolom email — login menggunakan operator_number + password.
-> operator_number disimpan sebagai string agar leading zero terjaga (contoh: 001, 053).
-> operator_number admin (0000) hanya contoh — ganti sesuai kebutuhan setelah deploy.
-> Data operator asli diinput oleh admin setelah aplikasi siap.
+> Total: 3 admin + 48 operator = **51 users**
+> date_joined diisi null untuk sekarang — Admin update via aplikasi
 
 ---
 
-## 🏭 MachineSeeder — 3 mesin contoh
-
-> Hanya 3 mesin sebagai contoh development. Admin menambah 14 mesin nyata via aplikasi.
-> `input_mode: 'iot'` hanya untuk A1 sebagai pilot project IoT.
+## 🏭 MachineSeeder — 62 Mesin
 
 ```php
-[
-  [
-    'machine_number' => 'A1',
-    'max_rpm'        => 100.0,
-    'max_line_speed' => 50.0,
-    'max_blower_hz'  => 60.0,
-    'die_head_size'  => 150.0,
-    'input_mode'     => 'iot',    // pilot IoT — ESP32 terpasang
-    'is_active'      => true,
-  ],
-  [
-    'machine_number' => 'A2',
-    'max_rpm'        => 100.0,
-    'max_line_speed' => 50.0,
-    'max_blower_hz'  => 60.0,
-    'die_head_size'  => 150.0,
-    'input_mode'     => 'manual',
-    'is_active'      => true,
-  ],
-  [
-    'machine_number' => 'B2',
-    'max_rpm'        => 90.0,
-    'max_line_speed' => 45.0,
-    'max_blower_hz'  => 58.0,
-    'die_head_size'  => 140.0,
-    'input_mode'     => 'manual',
-    'is_active'      => true,
-  ],
-]
+// Format: [machine_number, die_head_size, is_active, input_mode]
+// max_rpm, max_line_speed, max_blower_hz → default 0, Admin set via aplikasi
+// IoT pilot: A3 dan B10
+
+$machines = [
+    // === GRUP A — EXT1 ===
+    ['A3',    150, true,  'iot'],    // IoT pilot EXT1
+    ['A4',    180, true,  'manual'],
+    ['A5(a)', 120, true,  'manual'],
+    ['A5(b)', 120, true,  'manual'],
+    ['A6',    120, false, 'manual'], // dismantled
+    ['A7',    125, true,  'manual'],
+    ['A8',    180, true,  'manual'],
+    ['A9',    180, true,  'manual'],
+    ['A10',   100, true,  'manual'],
+
+    // === GRUP A — EXT2 ===
+    ['A11',   120, true,  'manual'],
+    ['A12',   150, true,  'manual'],
+    ['A16',   400, true,  'manual'],
+    ['A17',   180, true,  'manual'],
+    ['A18',   300, true,  'manual'],
+    ['A20',   200, true,  'manual'],
+    ['A21',   300, true,  'manual'],
+    ['A22',   300, true,  'manual'],
+
+    // === GRUP B ===
+    ['B1R',   100, true,  'manual'],
+    ['B1L',   100, true,  'manual'],
+    ['B2',     60, true,  'manual'],
+    ['B3',     80, true,  'manual'],
+    ['B4',     80, true,  'manual'],
+    ['B5',     80, true,  'manual'],
+    ['B6',    100, true,  'manual'],
+    ['B7',     80, true,  'manual'],
+    ['B8',     80, true,  'manual'],
+    ['B9',     60, true,  'manual'],
+    ['B10',    60, true,  'iot'],    // IoT pilot EXT1
+    ['B11',    60, true,  'manual'],
+    ['B12',    55, true,  'manual'],
+    ['B13',   100, true,  'manual'],
+    ['B14',   100, true,  'manual'],
+
+    // === GRUP C ===
+    ['C1',    100, true,  'manual'],
+    ['C2',    100, true,  'manual'],
+    ['C3',     80, true,  'manual'],
+    ['C4',     60, false, 'manual'],   // dismantled
+    ['C5',    100, true,  'manual'],
+    ['C6',    100, true,  'manual'],
+    ['C7',     60, true,  'manual'],
+    ['C8',     60, true,  'manual'],
+    ['C9',    120, true,  'manual'],
+    ['C10',   120, true,  'manual'],
+    ['C11',   120, true,  'manual'],
+    ['C12',   100, true,  'manual'],
+    ['C13',   100, true,  'manual'],
+    ['C14',   100, true,  'manual'],
+
+    // === GRUP D ===
+    ['D1',     80, true,  'manual'],
+    ['D2',     80, true,  'manual'],
+    ['D3',     80, true,  'manual'],
+    ['D4',     80, true,  'manual'],
+    ['D5',     80, true,  'manual'],
+    ['D6',     60, true,  'manual'],
+    ['D7',     80, true,  'manual'],
+    ['D8',     80, true,  'manual'],
+    ['D9',     60, true,  'manual'],
+    ['D10',    80, true,  'manual'],
+    ['D11',    80, true,  'manual'],
+    ['D12',    80, true,  'manual'],
+    ['D13',    80, true,  'manual'],
+    ['D14',    80, true,  'manual'],
+    ['D15',    80, true,  'manual'],
+    ['D16',    80, true,  'manual'],
+];
 ```
 
 ---
 
-## 🔥 HeaterConfigSeeder — contoh konfigurasi 3 mesin
-
-> Zona dipilih dari daftar lengkap: `C1 C2 C3 C4 C5 AD J D1 D2 D3 D4 D5`
-> Admin mengkonfigurasi zona mesin nyata via aplikasi — bebas pilih kombinasi apapun.
+## 🔥 HeaterConfigSeeder
 
 ```php
-$zoneMap = [
-  // A1: 9 zona (contoh mesin besar dengan IoT)
-  'A1' => ['C1','C2','C3','C4','C5','AD','J','D1','D2'],
+// EXT1 machines — single screw (screw_name = null)
+// Format: machine_number => [zone1, zone2, ...]
 
-  // A2: 7 zona (contoh mesin menengah)
-  'A2' => ['C1','C2','C3','C4','C5','AD','J'],
+$heaterMapExt1 = [
+    'A3'    => ['C1','C2','AD','D1','D2'],
+    'A4'    => ['C1','C2','AD','D1','D2'],
+    'A5(a)' => ['C1','C2','C3','AD','D1','D2'],
+    'A5(b)' => ['C1','C2','C3','AD','D1','D2'],
+    // A6 → skip (dismantled)
+    'A7'    => ['C1','C2','C3','C4','C5','AD','J','D1','D2'],
+    'A8'    => ['C1','C2','C3','AD','D1','D2'],
+    'A9'    => ['C1','C2','C3','C4','AD','D1','D2'],
+    'A10'   => ['C1','C2','C3','AD','D1','D2'],
 
-  // B2: 5 zona (contoh mesin kecil)
-  'B2' => ['C1','C2','AD','D1','D2'],
+    'B1R'   => ['C1','C2','C3','AD','DHR','DR1','DR2'],
+    'B1L'   => ['C1','C2','C3','AD','DHL','DL1','DL2'],
+    'B2'    => ['C1','C2','AD','D1','D2'],
+    'B3'    => ['C1','C2','AD','D1','D2'],
+    'B4'    => ['C1','C2','AD','D1','D2'],
+    'B5'    => ['C1','C2','C3','AD','D1','D2'],
+    'B6'    => ['C1','C2','C3','AD','D1','D2'],
+    'B7'    => ['C1','C2','C3','AD','D1','D2'],
+    'B8'    => ['C1','C2','C3','AD','D1','D2'],
+    'B9'    => ['C1','C2','AD','D1'],
+    'B10'   => ['C1','C2','AD','D1'],
+    'B11'   => ['C1','C2','AD','D1','D2'],
+    'B12'   => ['C1','C2','AD','D1'],
+    'B13'   => ['C1','C2','C3','C4','AD','D1','D2'],
+    'B14'   => ['C1','C2','C3','AD','D1','D2'],
+
+    // C4 → skip (dismantled)
+    'C1'    => ['C1','C2','C3','C4','AD','D1','D2'],
+    'C2'    => ['C1','C2','AD','D1','D2'],
+    'C3'    => ['C1','C2','C3','AD','J','D1','D2'],
+    'C5'    => ['C1','C2','AD','D1','D2'],
+    'C6'    => ['C1','C2','C3','SC','AD','D1','D2'],
+    'C7'    => ['C1','C2','C3','AD','D1','D2'],
+    'C8'    => ['C1','C2','C3','AD','D1','D2'],
+    'C9'    => ['C1','C2','C3','AD','D1','D2'],
+    'C10'   => ['C1','C2','C3','AD','D1','D2'],
+    'C11'   => ['C1','C2','C3','AD','D1','D2'],
+    'C12'   => ['C1','C2','C3','AD','D1','D2'],
+    'C13'   => ['C1','C2','C3','AD','D1','D2'],
+    'C14'   => ['C1','C2','C3','AD','D1','D2'],
+
+    'D1'    => ['C1','C2','C3','AD','D1','D2'],
+    'D2'    => ['C1','C2','C3','AD','D1','D2'],
+    'D3'    => ['C1','C2','C3','AD','D1','D2'],
+    'D4'    => ['C1','C2','C3','AD','D1','D2'],
+    'D5'    => ['C1','C2','C3','AD','D1','D2'],
+    'D6'    => ['C1','C2','C3','AD','D1','D2'],
+    'D7'    => ['C1','C2','C3','AD','D1','D2'],
+    'D8'    => ['C1','C2','C3','AD','D1','D2'],
+    'D9'    => ['C1','C2','C3','AD','D1','D2'],
+    'D10'   => ['C1','C2','C3','AD','D1','D2'],
+    'D11'   => ['C1','C2','C3','AD','D1','D2'],
+    'D12'   => ['C1','C2','C3','AD','D1','D2'],
+    'D13'   => ['C1','C2','C3','AD','D1','D2'],
+    'D14'   => ['C1','C2','C3','AD','D1','D2'],
+    'D15'   => ['C1','C2','C3','AD','D1','D2'],
+    'D16'   => ['C1','C2','C3','AD','D1','D2'],
+
+    // A20 — single screw EXT2 (screw_name = null)
+    'A20'   => ['C1','C2','C3','C4','C5','AD','J','D1','D2','D3','D4'],
 ];
 
-foreach ($zoneMap as $machineNumber => $zones) {
-  $machine = Machine::where('machine_number', $machineNumber)->first();
-  foreach ($zones as $index => $zone) {
-    HeaterConfig::create([
-      'machine_id'     => $machine->id,
-      'zone_name'      => $zone,
-      'order_position' => $index + 1,
-      'is_active'      => true,
-    ]);
-  }
-}
-```
+// EXT2 machines — multi-screw
+// Format: machine_number => [ screw_name => [zones] ]
 
-**Daftar lengkap nama zona yang tersedia (dipilih admin, bukan semua harus dipakai):**
+$heaterMapExt2 = [
+    'A11' => [
+        'A-OUT'   => ['C1','C2','C3','AD','J'],
+        'B-MID'   => ['C1','C2','C3','AD','J','CF','D1','D2','D3'],
+        'C-INNER' => ['C1','C2','C3','AD','J'],
+    ],
+    'A12' => [
+        'A-OUT'   => ['C1','C2','C3','AD','J'],
+        'B-MID'   => ['C1','C2','C3','AD','J','CF','D1','D2','D3'],
+        'C-INNER' => ['C1','C2','C3','AD','J'],
+    ],
+    'A16' => [
+        'A-OUT'   => ['C1','C2','C3','C4','C5','AD','J'],
+        'B-MID'   => ['C1','C2','C3','C4','C5','AD','J','D1','D2','D3','D4','D5'],
+        'C-INNER' => ['C1','C2','C3','C4','C5','AD','J'],
+    ],
+    'A17' => [
+        'A-OUT'   => ['C1','C2','C3','C4','C5','AD','J'],
+        'B-MID'   => ['C1','C2','C3','C4','C5','AD','J','D1','D2','D3','D4','D5'],
+        'C-INNER' => ['C1','C2','C3','C4','C5','AD','J'],
+    ],
+    'A18' => [
+        'A-OUT'   => ['C1','C2','C3','C4','C5','AD','J'],
+        'B-MID'   => ['C1','C2','C3','C4','C5','AD','J','D1','D2','D3','D4','D5'],
+        'C-INNER' => ['C1','C2','C3','C4','C5','AD','J'],
+    ],
+    'A21' => [
+        'A-OUT'   => ['C1','C2','C3','C4','C5','AD','J'],
+        'B-MID'   => ['C1','C2','C3','C4','C5','AD','J','D1','D2','D3','D4','D5'],
+        'C-INNER' => ['C1','C2','C3','C4','C5','AD','J'],
+    ],
+    'A22' => [
+        'A-OUT'   => ['C1','C2','C3','C4','C5','AD','J'],
+        'B-MID'   => ['C1','C2','C3','C4','C5','AD','J','D1','D2','D3','D4','D5'],
+        'C-INNER' => ['C1','C2','C3','C4','C5','AD','J'],
+    ],
+];
 
-```
-C1  C2  C3  C4  C5  AD  J  D1  D2  D3  D4  D5
+// Seeder logic:
+// EXT1 → foreach $heaterMapExt1 as $machineNumber => $zones
+//         HeaterConfig::create([screw_name => null, zone_name => $zone, ...])
+//
+// EXT2 → foreach $heaterMapExt2 as $machineNumber => $screws
+//         foreach $screws as $screwName => $zones
+//           HeaterConfig::create([screw_name => $screwName, zone_name => $zone, ...])
 ```
 
 ---
 
-## 📦 ProductSeeder — 5 produk contoh
+## 🏢 CustomerSeeder — Contoh awal
 
 ```php
+// Hanya contoh — data customer nyata diinput Admin via aplikasi
 [
-  ['item_name'=>'PE Film 25µm',      'layer'=>3, 'density'=>0.923, 'thickness'=>25.0, 'width'=>1200.0],
-  ['item_name'=>'PE Film 30µm',      'layer'=>3, 'density'=>0.923, 'thickness'=>30.0, 'width'=>1400.0],
-  ['item_name'=>'HDPE Bag 50µm',     'layer'=>1, 'density'=>0.955, 'thickness'=>50.0, 'width'=>600.0],
-  ['item_name'=>'Stretch Film 20µm', 'layer'=>5, 'density'=>0.918, 'thickness'=>20.0, 'width'=>500.0],
-  ['item_name'=>'Barrier Film 45µm', 'layer'=>7, 'density'=>0.930, 'thickness'=>45.0, 'width'=>1000.0],
+    ['name' => "JAPACK'S INC.",      'is_active' => true],
+    ['name' => 'STC COMPANY LIMITED','is_active' => true],
+    ['name' => 'JMP HOLDING (AUS)',  'is_active' => true],
+    ['name' => 'SMYJ PTY LTD (JMP)', 'is_active' => true],
 ]
 ```
 
 ---
 
-## 🖥️ DisplaySettingSeeder — satu baris default
+## 📦 ProductSeeder
+
+```php
+// Produk nyata akan di-import via Excel (1000+ item)
+// Seeder hanya berisi 2 contoh untuk development/testing
+
+[
+    [
+        'customer_id'     => 1, // JAPACK'S INC.
+        'item_name'       => 'CCB45',
+        'revision'        => 'A',
+        'layer'           => 2,
+        'density'         => 0.90,
+        'thickness'       => 28.0,
+        'width'           => 650.0,
+        'length_per_roll' => 7030.0,
+        'plastic_type'    => 'PE',
+        'is_active'       => true,
+    ],
+    [
+        'customer_id'     => 1, // JAPACK'S INC.
+        'item_name'       => 'CCB70',
+        'revision'        => 'A',
+        'layer'           => 2,
+        'density'         => 0.90,
+        'thickness'       => 37.0,
+        'width'           => 800.0,
+        'length_per_roll' => 4130.0,
+        'plastic_type'    => 'PE',
+        'is_active'       => true,
+    ],
+]
+```
+
+---
+
+## 🖥️ DisplaySettingSeeder
 
 ```php
 DisplaySetting::create([
-  'id'               => 1,
-  'columns'          => 2,
-  'interval_seconds' => 10,
-  'auto_slide'       => true,
-  'is_public'        => false,
-  'public_token'     => null,
+    'id'               => 1,
+    'columns'          => 2,
+    'interval_seconds' => 10,
+    'auto_slide'       => true,
+    'is_public'        => false,
+    'public_token'     => null,
 ]);
 ```
 
@@ -149,6 +360,7 @@ public function run(): void
 {
     $this->call([
         UserSeeder::class,
+        CustomerSeeder::class,
         MachineSeeder::class,
         HeaterConfigSeeder::class,
         ProductSeeder::class,
@@ -164,34 +376,83 @@ public function run(): void
 ```bash
 php artisan tinker
 
-User::count();            // 6
-Machine::count();         // 3
-HeaterConfig::count();    // 21 (9 + 7 + 5)
-Product::count();         // 5
-DisplaySetting::count();  // 1
+User::count();           // 51
+User::where('role','admin')->count();    // 3
+Machine::count();        // 62
+Machine::where('is_active', false)->count(); // 2 (A6, C4)
+Machine::where('input_mode', 'iot')->count(); // 2 (A3, B10)
+Customer::count();       // 4
+Product::count();        // 2
+DisplaySetting::count(); // 1
 
-// Cek zona mesin B2 (5 zona)
-Machine::where('machine_number','B2')->first()
-  ->heaterConfigs()->pluck('zone_name');
-// ['C1', 'C2', 'AD', 'D1', 'D2']
+// Cek mesin dismantled
+Machine::where('is_active', false)->pluck('machine_number');
+// ['A6', 'C4']
 
-// Cek mesin IoT
+// Cek IoT pilot machines
 Machine::where('input_mode','iot')->pluck('machine_number');
-// ['A1']
+// ['A3', 'B10']
+
+// Cek multi-screw machine A11
+Machine::where('machine_number','A11')->first()
+    ->heaterConfigs()->pluck('screw_name')->unique();
+// ['A-OUT', 'B-MID', 'C-INNER']
+
+// Cek zona B-MID A11 (ada CF)
+Machine::where('machine_number','A11')->first()
+    ->heaterConfigs()->where('screw_name','B-MID')->pluck('zone_name');
+// ['C1','C2','C3','AD','J','CF','D1','D2','D3']
+
+// Cek single screw A20 (screw_name null)
+Machine::where('machine_number','A20')->first()
+    ->heaterConfigs()->whereNull('screw_name')->count();
+// 11
+
+// Cek zona SC — hanya C6
+Machine::where('machine_number','C6')->first()
+    ->heaterConfigs()->pluck('zone_name');
+// ['C1','C2','C3','SC','AD','D1','D2']
+
+// Cek zona B1R (DHR/DR1/DR2)
+Machine::where('machine_number','B1R')->first()
+    ->heaterConfigs()->pluck('zone_name');
+// ['C1','C2','C3','AD','DHR','DR1','DR2']
+
+// Cek engineer
+User::where('role','admin')->pluck('name','operator_number');
+// ['1818'=>'YEN KAI', '0404'=>'MOHD AMIRUL', '4088'=>'HERU GUNAWAN']
 ```
 
 ---
 
-## 📋 Alur Admin Setelah Deploy (data nyata)
+## 📋 Alur Admin Setelah Deploy
 
 ```
-1. Login sebagai admin
-2. Setting → Tambah mesin (A1, A2, A3, ... B6, dst)
-3. Per mesin → set max RPM, max Speed, max Blower, die head, input_mode
-4. Per mesin → Tambah zona heater
-         → pilih nama zona dari: C1 C2 C3 C4 C5 AD J D1 D2 D3 D4 D5
-         → tentukan urutan tampil
-5. Product → tambah produk nyata
-6. User → tambah operator
-7. Siap digunakan operator
+1. Login sebagai Engineer (4088 / ext123)
+2. Ganti password default
+3. Customer → tambah customer nyata (atau gunakan seeder)
+4. Setting → set max RPM, Speed, Blower per mesin
+5. Product → import Excel (1000+ item)
+6. User → update date_joined per operator
+7. Siap digunakan
 ```
+
+---
+
+## 📥 Import Produk via Excel
+
+```
+Format kolom Excel yang diperlukan:
+- customer_name  → lookup/match ke tabel customers
+- item_name
+- revision
+- layer
+- density        (g/cm³)
+- thickness      (µm)
+- width          (mm)
+- length_per_roll (M/roll)
+- plastic_type   (default: PE)
+```
+
+> Fitur import Excel tersedia di Admin → Products → Import
+> Package: `maatwebsite/excel` (sudah ter-install)
