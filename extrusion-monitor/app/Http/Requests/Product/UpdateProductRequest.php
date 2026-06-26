@@ -14,18 +14,27 @@ class UpdateProductRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'item_name' => 'sometimes|string|max:255',
-            'layer'     => 'sometimes|integer|min:1',
-            'density'   => 'sometimes|numeric|min:0',
-            'thickness' => 'sometimes|numeric|min:0',
-            'width'     => 'sometimes|numeric|min:0',
+            'customer_id'    => 'required|exists:customers,id',
+            'item_name'      => 'required|string|max:255',
+            'revision'       => 'required|string|max:10',
+            'layer'          => 'required|integer|min:1',
+            'density'        => 'required|numeric|min:0',
+            'thickness'      => 'required|numeric|min:0',
+            'width'          => 'required|numeric|min:0',
+            'length_per_roll'=> 'nullable|numeric|min:0',
+            'plastic_type'   => 'sometimes|string|max:50',
+            'is_active'      => 'sometimes|boolean',
         ];
     }
 
     public function messages(): array
     {
         return [
-            'layer.integer' => 'Layers must be a whole number.',
+            'customer_id.required' => 'Customer is required.',
+            'customer_id.exists'   => 'Selected customer does not exist.',
+            'item_name.required'   => 'Item name is required.',
+            'revision.required'    => 'Revision is required.',
+            'layer.integer'        => 'Layers must be a whole number.',
         ];
     }
 }

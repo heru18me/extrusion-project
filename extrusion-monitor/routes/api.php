@@ -139,6 +139,11 @@ Route::prefix('v1')->group(function () {
             ->middleware('role:admin')
             ->name('products.store');
 
+        // ⚠️ products/import MUST be registered BEFORE products/{id}
+        Route::post('products/import', [ProductController::class, 'import'])
+            ->middleware('role:admin')
+            ->name('products.import');
+
         Route::put('products/{id}', [ProductController::class, 'update'])
             ->middleware('role:admin')
             ->name('products.update');
