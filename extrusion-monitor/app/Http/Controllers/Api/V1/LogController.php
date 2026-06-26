@@ -67,6 +67,7 @@ class LogController extends Controller
         $log = MachineLog::create([
             'machine_id'          => $machine->id,
             'operator_id'         => $request->operator_id,
+            'customer_id'         => $request->customer_id,
             'product_id'          => $request->product_id,
             'shift'               => $request->shift,
             'machine_status'      => $request->boolean('machine_status'),
@@ -117,10 +118,14 @@ class LogController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $query = MachineLog::with(['machine', 'operator', 'product', 'heaterValues.heaterConfig'])
+        $query = MachineLog::with(['machine', 'operator', 'product', 'customer', 'heaterValues.heaterConfig'])
             ->orderByDesc('logged_at');
 
         // Apply filters
+        if ($request->filled('customer_id')) {
+            $query->where('customer_id', $request->integer('customer_id'));
+        }
+
         if ($request->filled('machine_id')) {
             $query->where('machine_id', $request->integer('machine_id'));
         }
@@ -145,7 +150,9 @@ class LogController extends Controller
                 'id'            => $log->id,
                 'machine_number'=> $log->machine?->machine_number,
                 'operator_name' => $log->operator?->name,
+                'customer_name' => $log->customer?->name,
                 'product_name'  => $log->product?->item_name,
+                'revision'      => $log->product?->revision,
                 'shift'         => $log->shift,
                 'machine_status'=> $log->machine_status,
                 'off_note'      => $log->off_note,

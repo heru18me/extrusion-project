@@ -30,6 +30,8 @@ class ExportAndAuthTest extends TestCase
             'operator_number' => '0001',
             'password'        => bcrypt('ext123'),
             'role'            => 'admin',
+            'position'        => 'Engineer',
+            'department'      => 'Engineering',
             'is_active'       => true,
         ]);
 
@@ -38,6 +40,8 @@ class ExportAndAuthTest extends TestCase
             'operator_number' => '0002',
             'password'        => bcrypt('ext123'),
             'role'            => 'operator',
+            'position'        => 'Operator',
+            'department'      => 'Extrusion 1',
             'is_active'       => true,
         ]);
 

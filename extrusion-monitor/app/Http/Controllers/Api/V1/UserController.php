@@ -62,6 +62,8 @@ class UserController extends Controller
             'operator_number' => $request->operator_number,
             'password'        => Hash::make($request->password),
             'role'            => $request->role,
+            'position'        => $request->position,
+            'department'      => $request->department,
             'date_joined'     => $request->date_joined,
             'is_active'       => $request->boolean('is_active', true),
         ]);
@@ -86,6 +88,8 @@ class UserController extends Controller
             'name',
             'operator_number',
             'role',
+            'position',
+            'department',
             'date_joined',
         ]));
 
@@ -188,6 +192,8 @@ class UserController extends Controller
             'name'            => $user->name,
             'operator_number' => $user->operator_number,
             'role'            => $user->role,
+            'position'        => $user->position,
+            'department'      => $user->department,
             'date_joined'     => $user->date_joined?->toDateString(),
             'is_active'       => $user->is_active,
         ];

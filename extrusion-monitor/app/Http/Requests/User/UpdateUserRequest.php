@@ -20,6 +20,8 @@ class UpdateUserRequest extends FormRequest
             'name'            => 'sometimes|string|max:255',
             'operator_number' => ['sometimes', 'required', 'string', 'max:20', Rule::unique('users', 'operator_number')->ignore($userId)],
             'role'            => 'sometimes|in:admin,operator',
+            'position'        => 'sometimes|required|string|max:100',
+            'department'      => 'sometimes|nullable|string|max:100',
             'date_joined'     => 'sometimes|nullable|date',
         ];
     }

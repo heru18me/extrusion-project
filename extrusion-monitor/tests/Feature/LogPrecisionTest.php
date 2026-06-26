@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Customer;
 use App\Models\Machine;
 use App\Models\MachineLog;
 use App\Models\Product;
@@ -26,19 +27,23 @@ class LogPrecisionTest extends TestCase
         parent::setUp();
 
         $this->admin = User::create([
-            'name' => 'Admin User',
-            'email' => 'admin@example.com',
-            'password' => bcrypt('password123'),
-            'role' => 'admin',
-            'is_active' => true,
+            'name'            => 'Admin User',
+            'operator_number' => '9001',
+            'password'        => bcrypt('password123'),
+            'role'            => 'admin',
+            'position'        => 'Engineer',
+            'department'      => 'Engineering',
+            'is_active'       => true,
         ]);
 
         $this->operator = User::create([
-            'name' => 'Operator User',
-            'email' => 'operator@example.com',
-            'password' => bcrypt('password123'),
-            'role' => 'operator',
-            'is_active' => true,
+            'name'            => 'Operator User',
+            'operator_number' => '9002',
+            'password'        => bcrypt('password123'),
+            'role'            => 'operator',
+            'position'        => 'Operator',
+            'department'      => 'Extrusion 1',
+            'is_active'       => true,
         ]);
 
         $this->machine = Machine::create([
@@ -51,14 +56,18 @@ class LogPrecisionTest extends TestCase
             'input_mode' => 'manual',
         ]);
 
+        $customer = Customer::create(['name' => 'Test Customer', 'is_active' => true]);
+
         // Product: density=0.923, thickness=25, width=1200
         $this->product = Product::create([
-            'item_name' => 'PE Film 25µm',
-            'layer' => 3,
-            'density' => 0.923,
-            'thickness' => 25.0,
-            'width' => 1200.0,
-            'is_active' => true,
+            'customer_id' => $customer->id,
+            'item_name'   => 'PE Film 25µm',
+            'revision'    => 'A',
+            'layer'       => 3,
+            'density'     => 0.923,
+            'thickness'   => 25.0,
+            'width'       => 1200.0,
+            'is_active'   => true,
         ]);
     }
 

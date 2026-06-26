@@ -17,6 +17,7 @@ class StoreLogRequest extends FormRequest
         return [
             'machine_id'       => 'required|exists:machines,id',
             'operator_id'      => 'required|exists:users,id',
+            'customer_id'      => 'nullable|exists:customers,id',
             'product_id'       => 'nullable|exists:products,id',
             'shift'            => 'required|in:1,2',
             'machine_status'   => 'required|boolean',
