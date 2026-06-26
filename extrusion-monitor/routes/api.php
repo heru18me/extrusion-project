@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\CustomerController;
 use App\Http\Controllers\Api\V1\DeviceTokenController;
 use App\Http\Controllers\Api\V1\DisplaySettingsController;
 use App\Http\Controllers\Api\V1\HeaterConfigController;
@@ -114,6 +115,20 @@ Route::prefix('v1')->group(function () {
 
     // ── SPRINT 4: Product, User ───────────────────────────────────────────────
     Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
+
+        // ── CUSTOMERS ────────────────────────────────────────────────────────
+        Route::get('customers', [CustomerController::class, 'index'])
+            ->middleware('role:admin,operator')
+            ->name('customers.index');
+
+        Route::middleware('role:admin')->group(function () {
+            Route::post('customers', [CustomerController::class, 'store'])
+                ->name('customers.store');
+            Route::put('customers/{customer}', [CustomerController::class, 'update'])
+                ->name('customers.update');
+            Route::patch('customers/{customer}/toggle', [CustomerController::class, 'toggle'])
+                ->name('customers.toggle');
+        });
 
         // ── PRODUCTS ──────────────────────────────────────────────────────────
         Route::get('products', [ProductController::class, 'index'])
