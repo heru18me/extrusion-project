@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Customer;
 use App\Models\Product;
 use Illuminate\Database\Seeder;
 
@@ -9,58 +10,45 @@ class ProductSeeder extends Seeder
 {
     /**
      * Run the database seeds.
-     * 5 produk contoh untuk development & testing.
-     * Admin menambah produk nyata via aplikasi setelah deploy.
+     * 2 produk contoh untuk development & testing.
+     * Produk nyata (1000+ item) akan di-import via Excel oleh Admin setelah deploy.
      */
     public function run(): void
     {
+        // customer_id = 1 → JAPACK'S INC. (dari CustomerSeeder)
+        $jackpacks = Customer::where('name', "JAPACK'S INC.")->value('id');
+
         $products = [
             [
-                'item_name' => 'PE Film 25µm',
-                'layer'     => 3,
-                'density'   => 0.923,
-                'thickness' => 25.0,
-                'width'     => 1200.0,
-                'is_active' => true,
+                'customer_id'     => $jackpacks,
+                'item_name'       => 'CCB45',
+                'revision'        => 'A',
+                'layer'           => 2,
+                'density'         => 0.90,
+                'thickness'       => 28.0,
+                'width'           => 650.0,
+                'length_per_roll' => 7030.0,
+                'plastic_type'    => 'PE',
+                'is_active'       => true,
             ],
             [
-                'item_name' => 'PE Film 30µm',
-                'layer'     => 3,
-                'density'   => 0.923,
-                'thickness' => 30.0,
-                'width'     => 1400.0,
-                'is_active' => true,
-            ],
-            [
-                'item_name' => 'HDPE Bag 50µm',
-                'layer'     => 1,
-                'density'   => 0.955,
-                'thickness' => 50.0,
-                'width'     => 600.0,
-                'is_active' => true,
-            ],
-            [
-                'item_name' => 'Stretch Film 20µm',
-                'layer'     => 5,
-                'density'   => 0.918,
-                'thickness' => 20.0,
-                'width'     => 500.0,
-                'is_active' => true,
-            ],
-            [
-                'item_name' => 'Barrier Film 45µm',
-                'layer'     => 7,
-                'density'   => 0.930,
-                'thickness' => 45.0,
-                'width'     => 1000.0,
-                'is_active' => true,
+                'customer_id'     => $jackpacks,
+                'item_name'       => 'CCB70',
+                'revision'        => 'A',
+                'layer'           => 2,
+                'density'         => 0.90,
+                'thickness'       => 37.0,
+                'width'           => 800.0,
+                'length_per_roll' => 4130.0,
+                'plastic_type'    => 'PE',
+                'is_active'       => true,
             ],
         ];
 
-        foreach ($products as $productData) {
-            Product::create($productData);
+        foreach ($products as $data) {
+            Product::create($data);
         }
 
-        $this->command->info('✅ ProductSeeder: 5 produk contoh seeded');
+        $this->command->info('✅ ProductSeeder: 2 produk contoh seeded (CCB45, CCB70 — JAPACK\'S INC.).');
     }
 }

@@ -14,19 +14,20 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             UserSeeder::class,
+            CustomerSeeder::class,
             MachineSeeder::class,
             HeaterConfigSeeder::class,  // bergantung pada MachineSeeder
-            ProductSeeder::class,
+            ProductSeeder::class,       // bergantung pada CustomerSeeder
             DisplaySettingSeeder::class,
         ]);
 
         $this->command->newLine();
         $this->command->info('🎉 Semua seeder selesai! Jalankan verifikasi:');
         $this->command->line('   php artisan tinker');
-        $this->command->line('   User::count();           // 6');
-        $this->command->line('   Machine::count();        // 3');
-        $this->command->line('   HeaterConfig::count();   // 21');
-        $this->command->line('   Product::count();        // 5');
+        $this->command->line('   User::count();           // 51');
+        $this->command->line('   Machine::count();        // 62');
+        $this->command->line('   Customer::count();       // 4');
+        $this->command->line('   Product::count();        // 2');
         $this->command->line('   DisplaySetting::count(); // 1');
     }
 }
