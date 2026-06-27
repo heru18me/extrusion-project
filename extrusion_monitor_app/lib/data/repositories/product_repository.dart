@@ -16,4 +16,16 @@ class ProductRepository {
         .map((json) => ProductModel.fromJson(json as Map<String, dynamic>))
         .toList();
   }
+
+  /// Mengambil produk aktif yang difilter berdasarkan customer.
+  Future<List<ProductModel>> getProductsByCustomer(int customerId) async {
+    final response = await _dio.get(
+      ApiEndpoints.products,
+      queryParameters: {'customer_id': customerId},
+    );
+    final list = response.data['data'] as List<dynamic>;
+    return list
+        .map((json) => ProductModel.fromJson(json as Map<String, dynamic>))
+        .toList();
+  }
 }
