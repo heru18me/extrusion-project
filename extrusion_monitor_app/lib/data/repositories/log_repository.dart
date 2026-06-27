@@ -15,6 +15,17 @@ class LogRepository {
     );
   }
 
+  /// Mengambil daftar log dengan filter dan pagination.
+  Future<Map<String, dynamic>> getLogs(Map<String, dynamic> params) async {
+    final response = await _dio.get(ApiEndpoints.logs, queryParameters: params);
+    return response.data as Map<String, dynamic>;
+  }
+
+  /// Mengekspor log ke PDF atau Excel.
+  Future<void> exportLogs(String type, Map<String, dynamic> params) async {
+    await _dio.get(ApiEndpoints.logsExport(type), queryParameters: params);
+  }
+
   /// Mengambil data yield per mesin untuk grafik.
   Future<List<Map<String, dynamic>>> getYieldChart(int machineId) async {
     final response = await _dio.get(ApiEndpoints.logsYield(machineId));

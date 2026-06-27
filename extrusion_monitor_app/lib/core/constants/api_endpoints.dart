@@ -16,6 +16,9 @@ class ApiEndpoints {
   static const String machines = '/machines';
   static const String machinesStatus = '/machines/status';
 
+  // ─── Customers ────────────────────────────────────────────────────────────
+  static const String customers = '/customers';
+
   // ─── Products ─────────────────────────────────────────────────────────────
   static const String products = '/products';
 
@@ -25,6 +28,7 @@ class ApiEndpoints {
   // ─── Logs ─────────────────────────────────────────────────────────────────
   static const String logs = '/logs';
   static String logsYield(int machineId) => '/logs/yield/$machineId';
+  static String logsExport(String type) => '/logs/export/$type';
 
   // ─── IoT ──────────────────────────────────────────────────────────────────
   static String iotLatest(int machineId) => '/iot/readings/latest/$machineId';

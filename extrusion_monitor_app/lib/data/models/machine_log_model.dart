@@ -2,8 +2,14 @@
 class MachineLogModel {
   final int id;
   final int machineId;
+  final String machineNumber;
   final int operatorId;
+  final String? operatorName;
   final int? productId;
+  final int? customerId;
+  final String? customerName;
+  final String? productName;
+  final String? revision;
   final int shift;
   final bool machineStatus;
   final String? offNote;
@@ -23,8 +29,14 @@ class MachineLogModel {
   const MachineLogModel({
     required this.id,
     required this.machineId,
+    required this.machineNumber,
     required this.operatorId,
+    this.operatorName,
     this.productId,
+    this.customerId,
+    this.customerName,
+    this.productName,
+    this.revision,
     required this.shift,
     required this.machineStatus,
     this.offNote,
@@ -46,8 +58,14 @@ class MachineLogModel {
     return MachineLogModel(
       id: json['id'] as int,
       machineId: json['machine_id'] as int,
+      machineNumber: json['machine_number'] as String? ?? '',
       operatorId: json['operator_id'] as int,
+      operatorName: json['operator_name'] as String?,
       productId: json['product_id'] as int?,
+      customerId: json['customer_id'] as int?,
+      customerName: json['customer_name'] as String?,
+      productName: json['product_name'] as String?,
+      revision: json['revision'] as String?,
       shift: json['shift'] as int,
       machineStatus: json['machine_status'] == true || json['machine_status'] == 1,
       offNote: json['off_note'] as String?,
@@ -69,8 +87,14 @@ class MachineLogModel {
   Map<String, dynamic> toJson() => {
         'id': id,
         'machine_id': machineId,
+        'machine_number': machineNumber,
         'operator_id': operatorId,
+        'operator_name': operatorName,
         'product_id': productId,
+        'customer_id': customerId,
+        'customer_name': customerName,
+        'product_name': productName,
+        'revision': revision,
         'shift': shift,
         'machine_status': machineStatus,
         'off_note': offNote,
