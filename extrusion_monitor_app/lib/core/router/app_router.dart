@@ -9,6 +9,15 @@ import '../../presentation/auth/screens/splash_screen.dart';
 import '../../presentation/operator/screens/operator_home_screen.dart';
 import '../../presentation/operator/screens/operator_user_screen.dart';
 import '../../presentation/admin/screens/admin_home_screen.dart';
+import '../../presentation/admin/screens/engineering_screen.dart';
+import '../../presentation/admin/screens/history_screen.dart';
+import '../../presentation/admin/screens/parameter_screen.dart';
+import '../../presentation/admin/screens/setting_screen.dart';
+import '../../presentation/admin/screens/setting_heater_screen.dart';
+import '../../presentation/admin/screens/setting_iot_screen.dart';
+import '../../presentation/admin/screens/product_screen.dart';
+import '../../presentation/admin/screens/customer_screen.dart';
+import '../../presentation/admin/screens/admin_user_screen.dart';
 import '../../presentation/shared/screens/about_screen.dart';
 
 /// Global router key to allow programmatic navigation from outside widgets.
@@ -83,6 +92,55 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/admin/home',
         name: 'adminHome',
         builder: (context, state) => const AdminHomeScreen(),
+      ),
+      GoRoute(
+        path: '/admin/engineering',
+        name: 'engineering',
+        builder: (context, state) => const EngineeringScreen(),
+      ),
+      GoRoute(
+        path: '/admin/history',
+        name: 'history',
+        builder: (context, state) => const HistoryScreen(),
+      ),
+      GoRoute(
+        path: '/admin/parameter',
+        name: 'parameter',
+        builder: (context, state) => const ParameterScreen(),
+      ),
+      GoRoute(
+        path: '/admin/setting',
+        name: 'setting',
+        builder: (context, state) => const SettingScreen(),
+      ),
+      GoRoute(
+        path: '/admin/setting/heater/:id',
+        name: 'settingHeater',
+        builder: (context, state) => SettingHeaterScreen(
+          machineId: int.parse(state.pathParameters['id']!),
+        ),
+      ),
+      GoRoute(
+        path: '/admin/setting/iot/:id',
+        name: 'settingIot',
+        builder: (context, state) => SettingIotScreen(
+          machineId: int.parse(state.pathParameters['id']!),
+        ),
+      ),
+      GoRoute(
+        path: '/admin/product',
+        name: 'product',
+        builder: (context, state) => const ProductScreen(),
+      ),
+      GoRoute(
+        path: '/admin/customer',
+        name: 'customer',
+        builder: (context, state) => const CustomerScreen(),
+      ),
+      GoRoute(
+        path: '/admin/user',
+        name: 'adminUser',
+        builder: (context, state) => const AdminUserScreen(),
       ),
       GoRoute(
         path: '/about',
