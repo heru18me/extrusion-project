@@ -14,4 +14,11 @@ class LogRepository {
       data: body,
     );
   }
+
+  /// Mengambil data yield per mesin untuk grafik.
+  Future<List<Map<String, dynamic>>> getYieldChart(int machineId) async {
+    final response = await _dio.get(ApiEndpoints.logsYield(machineId));
+    final data = response.data['data'] as List<dynamic>;
+    return data.cast<Map<String, dynamic>>();
+  }
 }

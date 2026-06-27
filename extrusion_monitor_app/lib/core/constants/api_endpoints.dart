@@ -24,6 +24,7 @@ class ApiEndpoints {
 
   // ─── Logs ─────────────────────────────────────────────────────────────────
   static const String logs = '/logs';
+  static String logsYield(int machineId) => '/logs/yield/$machineId';
 
   // ─── IoT ──────────────────────────────────────────────────────────────────
   static String iotLatest(int machineId) => '/iot/readings/latest/$machineId';
