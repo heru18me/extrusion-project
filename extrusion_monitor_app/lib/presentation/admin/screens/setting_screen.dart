@@ -155,6 +155,7 @@ class _SettingScreenState extends ConsumerState<SettingScreen> {
       builder: (_) => _MachineFormSheet(
         onSaved: () {
           ref.invalidate(allMachinesProvider);
+          ref.invalidate(machineListProvider);
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(content: Text('Machine added successfully')),
@@ -176,6 +177,7 @@ class _SettingScreenState extends ConsumerState<SettingScreen> {
         machine: machine,
         onSaved: () {
           ref.invalidate(allMachinesProvider);
+          ref.invalidate(machineListProvider);
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(content: Text('Settings updated')),
@@ -276,6 +278,7 @@ class _MachineCardState extends ConsumerState<_MachineCard> {
       final repo = ref.read(machineRepositoryProvider);
       await repo.toggleMachine(widget.machine.id);
       ref.invalidate(allMachinesProvider);
+      ref.invalidate(machineListProvider);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
