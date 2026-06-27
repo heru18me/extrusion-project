@@ -551,7 +551,6 @@ class _ZoneFormSheetState extends ConsumerState<_ZoneFormSheet> {
                   initialValue: _screwName,
                   decoration: const InputDecoration(
                     labelText: 'Screw',
-                    hintText: 'Select screw (leave empty for single screw)',
                     border: OutlineInputBorder(),
                   ),
                   items: const [
