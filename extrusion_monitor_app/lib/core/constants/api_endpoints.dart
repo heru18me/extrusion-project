@@ -15,6 +15,8 @@ class ApiEndpoints {
   // ─── Machines ─────────────────────────────────────────────────────────────
   static const String machines = '/machines';
   static const String machinesStatus = '/machines/status';
+  static String machine(int id) => '/machines/$id';
+  static String machineToggle(int id) => '/machines/$id/toggle';
 
   // ─── Customers ────────────────────────────────────────────────────────────
   static const String customers = '/customers';

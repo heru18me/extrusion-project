@@ -107,3 +107,19 @@ final activeHeatersProvider = AsyncNotifierProvider.family<
     ActiveHeatersNotifier, List<HeaterConfigModel>, int>(
   ActiveHeatersNotifier.new,
 );
+
+// ─── All Machines Provider (Settings — active + inactive) ────────────────────
+
+class AllMachinesNotifier extends AsyncNotifier<List<MachineModel>> {
+  @override
+  Future<List<MachineModel>> build() async {
+    final repo = ref.read(machineRepositoryProvider);
+    return repo.getAllMachines();
+  }
+}
+
+/// Provider untuk semua mesin (aktif dan tidak aktif) — digunakan di SettingScreen.
+final allMachinesProvider =
+    AsyncNotifierProvider<AllMachinesNotifier, List<MachineModel>>(() {
+  return AllMachinesNotifier();
+});

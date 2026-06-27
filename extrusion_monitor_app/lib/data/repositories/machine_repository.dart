@@ -36,4 +36,31 @@ class MachineRepository {
         .map((json) => HeaterConfigModel.fromJson(json as Map<String, dynamic>))
         .toList();
   }
+
+  /// Mengambil semua mesin termasuk yang tidak aktif (untuk halaman Settings).
+  Future<List<MachineModel>> getAllMachines() async {
+    final response = await _dio.get(
+      ApiEndpoints.machines,
+      queryParameters: {'include_inactive': 1},
+    );
+    final list = response.data['data'] as List<dynamic>;
+    return list
+        .map((json) => MachineModel.fromJson(json as Map<String, dynamic>))
+        .toList();
+  }
+
+  /// Membuat mesin baru.
+  Future<void> createMachine(Map<String, dynamic> body) async {
+    await _dio.post(ApiEndpoints.machines, data: body);
+  }
+
+  /// Memperbarui data mesin berdasarkan [id].
+  Future<void> updateMachine(int id, Map<String, dynamic> body) async {
+    await _dio.put(ApiEndpoints.machine(id), data: body);
+  }
+
+  /// Toggle status aktif mesin berdasarkan [id].
+  Future<void> toggleMachine(int id) async {
+    await _dio.patch(ApiEndpoints.machineToggle(id));
+  }
 }
