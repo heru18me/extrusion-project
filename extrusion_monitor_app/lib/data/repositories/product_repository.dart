@@ -28,4 +28,16 @@ class ProductRepository {
         .map((json) => ProductModel.fromJson(json as Map<String, dynamic>))
         .toList();
   }
+
+  Future<void> createProduct(Map<String, dynamic> body) async {
+    await _dio.post(ApiEndpoints.products, data: body);
+  }
+
+  Future<void> updateProduct(int id, Map<String, dynamic> body) async {
+    await _dio.put(ApiEndpoints.productById(id), data: body);
+  }
+
+  Future<void> toggleProduct(int id) async {
+    await _dio.patch(ApiEndpoints.productToggle(id));
+  }
 }

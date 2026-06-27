@@ -29,3 +29,9 @@ final customerListProvider =
     AsyncNotifierProvider<CustomerListNotifier, List<CustomerModel>>(
   CustomerListNotifier.new,
 );
+
+/// Returns all customers including inactive — used by CustomerScreen management.
+final allCustomersProvider = FutureProvider<List<CustomerModel>>((ref) async {
+  final repo = ref.read(customerRepositoryProvider);
+  return repo.getAllCustomers();
+});

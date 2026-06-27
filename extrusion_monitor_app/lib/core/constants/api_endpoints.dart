@@ -26,9 +26,13 @@ class ApiEndpoints {
 
   // ─── Customers ────────────────────────────────────────────────────────────
   static const String customers = '/customers';
+  static String customerById(int id) => '/customers/$id';
+  static String customerToggle(int id) => '/customers/$id/toggle';
 
   // ─── Products ─────────────────────────────────────────────────────────────
   static const String products = '/products';
+  static String productById(int id) => '/products/$id';
+  static String productToggle(int id) => '/products/$id/toggle';
 
   // ─── Operators ────────────────────────────────────────────────────────────
   static const String operators = '/operators';
