@@ -37,6 +37,12 @@ class ApiEndpoints {
   // ─── Operators ────────────────────────────────────────────────────────────
   static const String operators = '/operators';
 
+  // ─── Users (CRUD) ─────────────────────────────────────────────────────────
+  static const String users = '/users';
+  static String user(int id) => '/users/$id';
+  static String userToggle(int id) => '/users/$id/toggle';
+  static String userPassword(int id) => '/users/$id/password';
+
   // ─── Logs ─────────────────────────────────────────────────────────────────
   static const String logs = '/logs';
   static String logsYield(int machineId) => '/logs/yield/$machineId';

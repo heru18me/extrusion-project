@@ -51,3 +51,25 @@ final operatorDetailProvider = AsyncNotifierProvider.family<
     OperatorDetailNotifier, UserModel, int>(
   OperatorDetailNotifier.new,
 );
+
+class AllUsersNotifier extends AsyncNotifier<List<UserModel>> {
+  @override
+  Future<List<UserModel>> build() async {
+    final repo = ref.read(operatorRepositoryProvider);
+    return repo.getAllUsers();
+  }
+
+  Future<void> refresh() async {
+    state = const AsyncValue.loading();
+    state = await AsyncValue.guard(() async {
+      final repo = ref.read(operatorRepositoryProvider);
+      return repo.getAllUsers();
+    });
+  }
+}
+
+/// Provider untuk semua user (admin + operator), aktif maupun tidak.
+final allUsersProvider =
+    AsyncNotifierProvider<AllUsersNotifier, List<UserModel>>(() {
+  return AllUsersNotifier();
+});
