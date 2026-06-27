@@ -1087,6 +1087,21 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
               onChanged: (text) =>
                   ref.read(logFormProvider.notifier).setStabilizerSize(double.tryParse(text)),
             ),
+            if (formState.selectedMachine != null &&
+                formState.selectedMachine!.dieHeadSize > 0) ...[
+              const SizedBox(height: 6),
+              Text(
+                'Default: ${formState.selectedMachine!.dieHeadSize.toInt()} mm die head'
+                ' (used for BUR if stabilizer is empty)',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontStyle: FontStyle.italic,
+                  color: isDark
+                      ? AppColors.darkTextSecondary
+                      : AppColors.lightTextSecondary,
+                ),
+              ),
+            ],
           ],
         ),
       ),
