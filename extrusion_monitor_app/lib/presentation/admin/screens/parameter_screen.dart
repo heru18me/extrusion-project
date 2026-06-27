@@ -7,7 +7,6 @@ import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../data/models/machine_model.dart';
 import '../../../data/models/user_model.dart';
-import '../../../providers/auth_provider.dart';
 import '../../../providers/calculation_provider.dart';
 import '../../../providers/customer_provider.dart';
 import '../../../providers/iot_provider.dart';
@@ -18,6 +17,7 @@ import '../../../providers/product_provider.dart';
 import '../../shared/widgets/capacity_indicator.dart';
 import '../../shared/widgets/iot_badge.dart';
 import '../../shared/widgets/loading_overlay.dart';
+import '../widgets/admin_drawer.dart';
 
 class ParameterScreen extends ConsumerStatefulWidget {
   const ParameterScreen({super.key});
@@ -178,7 +178,7 @@ class _ParameterScreenState extends ConsumerState<ParameterScreen> {
     return Scaffold(
       backgroundColor:
           isDark ? AppColors.darkBackground : AppColors.lightBackground,
-      bottomNavigationBar: _buildBottomNav(context),
+      drawer: const AdminDrawer(currentRoute: '/admin/parameter'),
       body: LoadingOverlay(
         isLoading: formState.isSubmitting,
         loadingMessage: 'Saving...',
@@ -250,9 +250,11 @@ class _ParameterScreenState extends ConsumerState<ParameterScreen> {
       backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
-      leading: IconButton(
-        icon: const Icon(Icons.arrow_back, color: Colors.white),
-        onPressed: () => context.pop(),
+      leading: Builder(
+        builder: (ctx) => IconButton(
+          icon: const Icon(Icons.menu, color: Colors.white),
+          onPressed: () => Scaffold.of(ctx).openDrawer(),
+        ),
       ),
       title: const Text(
         'Parameters',
@@ -1234,136 +1236,6 @@ class _ParameterScreenState extends ConsumerState<ParameterScreen> {
     );
   }
 
-  // ─── Bottom Navigation ─────────────────────────────────────────────────────
-
-  Widget _buildBottomNav(BuildContext context) {
-    return NavigationBar(
-      height: 62,
-      selectedIndex: 4, // "More" tab — Parameters lives under More menu
-      indicatorColor: AppColors.primary.withValues(alpha: 0.15),
-      onDestinationSelected: (index) {
-        switch (index) {
-          case 0:
-            context.go('/admin/home');
-            break;
-          case 1:
-            context.go('/admin/engineering');
-            break;
-          case 2:
-            context.go('/admin/history');
-            break;
-          case 3:
-            context.go('/admin/setting');
-            break;
-          case 4:
-            _showMoreMenu(context);
-            break;
-        }
-      },
-      destinations: const [
-        NavigationDestination(
-          icon: Icon(Icons.home_outlined),
-          selectedIcon: Icon(Icons.home),
-          label: 'Home',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.engineering_outlined),
-          selectedIcon: Icon(Icons.engineering),
-          label: 'Engineering',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.history_outlined),
-          selectedIcon: Icon(Icons.history),
-          label: 'History',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.settings_outlined),
-          selectedIcon: Icon(Icons.settings),
-          label: 'Settings',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.more_horiz),
-          label: 'More',
-        ),
-      ],
-    );
-  }
-
-  void _showMoreMenu(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (sheetCtx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 8),
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Colors.grey.shade300,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(height: 8),
-            ListTile(
-              leading: const Icon(Icons.tune_outlined,
-                  color: AppColors.primary),
-              title: const Text(
-                'Parameters',
-                style: TextStyle(
-                    fontWeight: FontWeight.w600, color: AppColors.primary),
-              ),
-              onTap: () => Navigator.pop(sheetCtx),
-            ),
-            ListTile(
-              leading: const Icon(Icons.inventory_2),
-              title: const Text('Products'),
-              onTap: () {
-                Navigator.pop(sheetCtx);
-                context.push('/admin/product');
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.business_outlined),
-              title: const Text('Customers'),
-              onTap: () {
-                Navigator.pop(sheetCtx);
-                context.push('/admin/customer');
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.people_outline),
-              title: const Text('Users'),
-              onTap: () {
-                Navigator.pop(sheetCtx);
-                context.push('/admin/user');
-              },
-            ),
-            const Divider(),
-            ListTile(
-              leading: const Icon(Icons.logout, color: AppColors.error),
-              title: const Text(
-                'Sign out',
-                style: TextStyle(color: AppColors.error),
-              ),
-              onTap: () async {
-                Navigator.pop(sheetCtx);
-                await ref.read(authProvider.notifier).logout();
-                if (mounted && context.mounted) {
-                  context.go('/');
-                }
-              },
-            ),
-            const SizedBox(height: 8),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 // ─── Searchable Dropdown Widget ───────────────────────────────────────────────

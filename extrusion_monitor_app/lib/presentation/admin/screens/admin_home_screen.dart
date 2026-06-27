@@ -11,6 +11,7 @@ import '../../../providers/connectivity_provider.dart';
 import '../../../providers/machine_provider.dart';
 import '../../shared/widgets/machine_status_badge.dart';
 import '../../shared/widgets/offline_badge.dart';
+import '../widgets/admin_drawer.dart';
 
 class AdminHomeScreen extends ConsumerStatefulWidget {
   const AdminHomeScreen({super.key});
@@ -61,6 +62,7 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
     return Scaffold(
       backgroundColor:
           isDark ? AppColors.darkBackground : AppColors.lightBackground,
+      drawer: const AdminDrawer(currentRoute: '/admin/home'),
       body: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(machineStatusListProvider);
@@ -101,7 +103,6 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: _buildBottomNav(context),
     );
   }
 
@@ -181,8 +182,13 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
       backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
-      automaticallyImplyLeading: false,
-      titleSpacing: 16,
+      titleSpacing: 0,
+      leading: Builder(
+        builder: (ctx) => IconButton(
+          icon: const Icon(Icons.menu, color: Colors.white),
+          onPressed: () => Scaffold.of(ctx).openDrawer(),
+        ),
+      ),
       title: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -287,132 +293,6 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
     );
   }
 
-  Widget _buildBottomNav(BuildContext context) {
-    return NavigationBar(
-      height: 62,
-      selectedIndex: 0,
-      indicatorColor: AppColors.primary.withValues(alpha: 0.15),
-      onDestinationSelected: (index) {
-        switch (index) {
-          case 0:
-            context.go('/admin/home');
-            break;
-          case 1:
-            context.go('/admin/engineering');
-            break;
-          case 2:
-            context.go('/admin/history');
-            break;
-          case 3:
-            context.go('/admin/setting');
-            break;
-          case 4:
-            _showMoreMenu(context);
-            break;
-        }
-      },
-      destinations: const [
-        NavigationDestination(
-          icon: Icon(Icons.home_outlined),
-          selectedIcon: Icon(Icons.home),
-          label: 'Home',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.engineering_outlined),
-          selectedIcon: Icon(Icons.engineering),
-          label: 'Engineering',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.history_outlined),
-          selectedIcon: Icon(Icons.history),
-          label: 'History',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.settings_outlined),
-          selectedIcon: Icon(Icons.settings),
-          label: 'Settings',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.more_horiz),
-          label: 'More',
-        ),
-      ],
-    );
-  }
-
-  void _showMoreMenu(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (sheetCtx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 8),
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Colors.grey.shade300,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(height: 8),
-            ListTile(
-              leading: const Icon(Icons.tune_outlined),
-              title: const Text('Parameters'),
-              onTap: () {
-                Navigator.pop(sheetCtx);
-                context.push('/admin/parameter');
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.inventory_2),
-              title: const Text('Products'),
-              onTap: () {
-                Navigator.pop(sheetCtx);
-                context.push('/admin/product');
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.business_outlined),
-              title: const Text('Customers'),
-              onTap: () {
-                Navigator.pop(sheetCtx);
-                context.push('/admin/customer');
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.people_outline),
-              title: const Text('Users'),
-              onTap: () {
-                Navigator.pop(sheetCtx);
-                context.push('/admin/user');
-              },
-            ),
-            const Divider(),
-            ListTile(
-              leading: const Icon(Icons.logout, color: AppColors.error),
-              title: const Text(
-                'Sign out',
-                style: TextStyle(color: AppColors.error),
-              ),
-              onTap: () async {
-                Navigator.pop(sheetCtx);
-                await ref.read(authProvider.notifier).logout();
-                if (mounted && context.mounted) {
-                  context.go('/');
-                }
-              },
-            ),
-            const SizedBox(height: 8),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 // ─── App Bar Background ───────────────────────────────────────────────────────

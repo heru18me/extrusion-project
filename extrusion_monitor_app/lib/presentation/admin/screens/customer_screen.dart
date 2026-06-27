@@ -1,12 +1,10 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-
 import '../../../core/constants/app_colors.dart';
-import '../../../providers/auth_provider.dart';
 import '../../../providers/customer_provider.dart';
 import '../../../providers/product_provider.dart';
+import '../widgets/admin_drawer.dart';
 
 class CustomerScreen extends ConsumerStatefulWidget {
   const CustomerScreen({super.key});
@@ -35,7 +33,7 @@ class _CustomerScreenState extends ConsumerState<CustomerScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: _buildBottomNav(context),
+      drawer: const AdminDrawer(currentRoute: '/admin/customer'),
     );
   }
 
@@ -46,8 +44,13 @@ class _CustomerScreenState extends ConsumerState<CustomerScreen> {
       backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
-      automaticallyImplyLeading: false,
-      titleSpacing: 16,
+      leading: Builder(
+        builder: (ctx) => IconButton(
+          icon: const Icon(Icons.menu, color: Colors.white),
+          onPressed: () => Scaffold.of(ctx).openDrawer(),
+        ),
+      ),
+      titleSpacing: 0,
       title: const Text(
         'Customers',
         style: TextStyle(
@@ -246,133 +249,6 @@ class _CustomerScreenState extends ConsumerState<CustomerScreen> {
     }
   }
 
-  NavigationBar _buildBottomNav(BuildContext context) {
-    return NavigationBar(
-      height: 62,
-      selectedIndex: 4,
-      indicatorColor: AppColors.primary.withValues(alpha: 0.15),
-      onDestinationSelected: (index) {
-        switch (index) {
-          case 0:
-            context.go('/admin/home');
-          case 1:
-            context.go('/admin/engineering');
-          case 2:
-            context.go('/admin/history');
-          case 3:
-            context.go('/admin/setting');
-          case 4:
-            _showMoreMenu(context);
-        }
-      },
-      destinations: const [
-        NavigationDestination(
-          icon: Icon(Icons.home_outlined),
-          selectedIcon: Icon(Icons.home),
-          label: 'Home',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.engineering_outlined),
-          selectedIcon: Icon(Icons.engineering),
-          label: 'Engineering',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.history_outlined),
-          selectedIcon: Icon(Icons.history),
-          label: 'History',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.settings_outlined),
-          selectedIcon: Icon(Icons.settings),
-          label: 'Settings',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.more_horiz),
-          label: 'More',
-        ),
-      ],
-    );
-  }
-
-  void _showMoreMenu(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (sheetCtx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 8),
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Colors.grey.shade300,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(height: 8),
-            ListTile(
-              leading: const Icon(Icons.tune_outlined),
-              title: const Text('Parameters'),
-              onTap: () {
-                Navigator.pop(sheetCtx);
-                context.push('/admin/parameter');
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.inventory_2),
-              title: const Text('Products'),
-              onTap: () {
-                Navigator.pop(sheetCtx);
-                context.push('/admin/product');
-              },
-            ),
-            ListTile(
-              leading: const Icon(
-                Icons.business_outlined,
-                color: AppColors.primary,
-              ),
-              title: const Text(
-                'Customers',
-                style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.primary,
-                ),
-              ),
-              onTap: () => Navigator.pop(sheetCtx),
-            ),
-            ListTile(
-              leading: const Icon(Icons.people_outline),
-              title: const Text('Users'),
-              onTap: () {
-                Navigator.pop(sheetCtx);
-                context.push('/admin/user');
-              },
-            ),
-            const Divider(),
-            ListTile(
-              leading: const Icon(Icons.logout, color: AppColors.error),
-              title: const Text(
-                'Sign out',
-                style: TextStyle(color: AppColors.error),
-              ),
-              onTap: () async {
-                Navigator.pop(sheetCtx);
-                await ref.read(authProvider.notifier).logout();
-                if (mounted && context.mounted) {
-                  context.go('/');
-                }
-              },
-            ),
-            const SizedBox(height: 8),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 // ─── App Bar Background ───────────────────────────────────────────────────────
