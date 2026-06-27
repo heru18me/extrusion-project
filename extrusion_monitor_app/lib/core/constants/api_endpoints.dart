@@ -17,6 +17,12 @@ class ApiEndpoints {
   static const String machinesStatus = '/machines/status';
   static String machine(int id) => '/machines/$id';
   static String machineToggle(int id) => '/machines/$id/toggle';
+  static String machineHeaters(int id) => '/machines/$id/heaters';
+  static String machineHeater(int machineId, int configId) =>
+      '/machines/$machineId/heaters/$configId';
+  static String machineHeaterToggle(int machineId, int configId) =>
+      '/machines/$machineId/heaters/$configId/toggle';
+  static String machineDeviceToken(int id) => '/machines/$id/device-token';
 
   // ─── Customers ────────────────────────────────────────────────────────────
   static const String customers = '/customers';

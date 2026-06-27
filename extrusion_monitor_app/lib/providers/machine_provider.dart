@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/models/heater_config_model.dart';
 import '../data/models/machine_model.dart';
 import '../data/models/machine_status_model.dart';
+import '../data/repositories/heater_config_repository.dart';
 import '../data/repositories/machine_repository.dart';
 
 /// Provider untuk repositori mesin.
@@ -123,3 +124,34 @@ final allMachinesProvider =
     AsyncNotifierProvider<AllMachinesNotifier, List<MachineModel>>(() {
   return AllMachinesNotifier();
 });
+
+// ─── Heater Config Repository Provider ───────────────────────────────────────
+
+final heaterConfigRepositoryProvider = Provider<HeaterConfigRepository>((ref) {
+  return HeaterConfigRepository();
+});
+
+// ─── All Heaters Provider (Family — active + inactive) ───────────────────────
+
+class AllHeatersNotifier
+    extends FamilyAsyncNotifier<List<HeaterConfigModel>, int> {
+  @override
+  Future<List<HeaterConfigModel>> build(int arg) async {
+    final repo = ref.read(heaterConfigRepositoryProvider);
+    return repo.getAllHeaters(arg);
+  }
+
+  Future<void> refresh() async {
+    state = const AsyncValue.loading();
+    state = await AsyncValue.guard(() async {
+      final repo = ref.read(heaterConfigRepositoryProvider);
+      return repo.getAllHeaters(arg);
+    });
+  }
+}
+
+/// Provider semua zona heater (aktif + nonaktif) per mesin — untuk SettingHeaterScreen.
+final allHeatersProvider = AsyncNotifierProvider.family<
+    AllHeatersNotifier, List<HeaterConfigModel>, int>(
+  AllHeatersNotifier.new,
+);

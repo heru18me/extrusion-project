@@ -63,4 +63,16 @@ class MachineRepository {
   Future<void> toggleMachine(int id) async {
     await _dio.patch(ApiEndpoints.machineToggle(id));
   }
+
+  /// Generate device token ESP32 untuk mesin [machineId].
+  /// Returns the response data map containing `token` and optional `note`.
+  Future<Map<String, dynamic>> generateToken(int machineId) async {
+    final response = await _dio.post(ApiEndpoints.machineDeviceToken(machineId));
+    return response.data['data'] as Map<String, dynamic>;
+  }
+
+  /// Hapus (revoke) device token ESP32 untuk mesin [machineId].
+  Future<void> revokeToken(int machineId) async {
+    await _dio.delete(ApiEndpoints.machineDeviceToken(machineId));
+  }
 }
