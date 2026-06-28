@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_sizes.dart';
 import '../../../providers/auth_provider.dart';
-import '../../../providers/theme_provider.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_text_field.dart';
 
@@ -185,21 +184,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                               loadingLabel: 'Signing in...',
                               isLoading: auth.isLoading,
                               onPressed: _submit,
-                            ),
-
-                            const SizedBox(height: AppSizes.spaceM),
-
-                            // ── Theme toggle ──────────────────────────────
-                            Center(
-                              child: TextButton.icon(
-                                onPressed: () =>
-                                    ref.read(themeProvider.notifier).toggle(),
-                                icon: Icon(
-                                  isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
-                                  size: 18,
-                                ),
-                                label: Text(isDark ? 'Light mode' : 'Dark mode'),
-                              ),
                             ),
 
                             const SizedBox(height: AppSizes.spaceXL),

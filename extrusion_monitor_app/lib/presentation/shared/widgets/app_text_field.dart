@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/constants/app_colors.dart';
+
 /// Reusable styled text field following app design system.
 ///
 /// Supports password fields with show/hide toggle, error messages,
@@ -51,6 +53,27 @@ class _AppTextFieldState extends State<AppTextField> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final enabledBorderSide = BorderSide(
+      color: isDark
+          ? Colors.white.withValues(alpha: 0.2)
+          : Colors.black.withValues(alpha: 0.12),
+      width: 1,
+    );
+    const focusedBorderSide = BorderSide(
+      color: AppColors.primary,
+      width: 1.5,
+    );
+    const errorBorderSide = BorderSide(
+      color: Color(0xFFC62828),
+      width: 1,
+    );
+    const focusedErrorBorderSide = BorderSide(
+      color: Color(0xFFC62828),
+      width: 1.5,
+    );
+
     return TextField(
       controller: widget.controller,
       obscureText: _isObscured,
@@ -76,6 +99,31 @@ class _AppTextFieldState extends State<AppTextField> {
                 tooltip: _isObscured ? 'Show password' : 'Hide password',
               )
             : null,
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: enabledBorderSide,
+        ),
+        focusedBorder: const OutlineInputBorder(
+          borderRadius: BorderRadius.all(Radius.circular(12)),
+          borderSide: focusedBorderSide,
+        ),
+        errorBorder: const OutlineInputBorder(
+          borderRadius: BorderRadius.all(Radius.circular(12)),
+          borderSide: errorBorderSide,
+        ),
+        focusedErrorBorder: const OutlineInputBorder(
+          borderRadius: BorderRadius.all(Radius.circular(12)),
+          borderSide: focusedErrorBorderSide,
+        ),
+        disabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(
+            color: isDark
+                ? Colors.white.withValues(alpha: 0.08)
+                : Colors.black.withValues(alpha: 0.06),
+            width: 1,
+          ),
+        ),
       ),
     );
   }

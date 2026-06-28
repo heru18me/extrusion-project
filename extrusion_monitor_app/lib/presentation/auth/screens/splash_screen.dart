@@ -123,6 +123,13 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                       'assets/images/logo.png',
                       width: 280,
                       height: 280,
+                      errorBuilder: (context, error, stackTrace) {
+                        return const Icon(
+                          Icons.precision_manufacturing_outlined,
+                          size: 120,
+                          color: Colors.white,
+                        );
+                      },
                     ),
                     const SizedBox(height: 40),
                     const SizedBox(
