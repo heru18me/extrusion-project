@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 import '../../../providers/auth_provider.dart';
-import '../../../core/constants/app_colors.dart';
 
 /// Ditampilkan saat aplikasi dimulai (/). Memeriksa penyimpanan Hive lokal
 /// dan mencocokkannya ke server dengan batas waktu maksimal 3 detik.
@@ -100,67 +99,67 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final footerColor = isDark ? Colors.white70 : Colors.black54;
-
     return Scaffold(
-      backgroundColor: AppColors.primary,
-      body: Stack(
-        children: [
-          // ── Centered content ──────────────────────────────────────────
-          FadeTransition(
-            opacity: _fadeAnimation,
-            child: const Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.factory_rounded, size: 72, color: Colors.white),
-                  SizedBox(height: 24),
-                  Text(
-                    'ExtruVision',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 26,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.5,
+      body: Container(
+        width: double.infinity,
+        height: double.infinity,
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Color(0xFF1565C0), Color(0xFF0A1628)],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+        ),
+        child: Stack(
+          children: [
+            // ── Centered content ────────────────────────────────────────
+            FadeTransition(
+              opacity: _fadeAnimation,
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Image.asset(
+                      'assets/images/logo.png',
+                      width: 280,
+                      height: 280,
                     ),
-                  ),
-                  SizedBox(height: 8),
-                  Text(
-                    'Loading...',
-                    style: TextStyle(color: Colors.white70, fontSize: 14),
-                  ),
-                  SizedBox(height: 40),
-                  CircularProgressIndicator(
-                    color: Colors.white,
-                    strokeWidth: 2,
-                  ),
-                ],
+                    const SizedBox(height: 40),
+                    const SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: CircularProgressIndicator(
+                        color: Colors.white,
+                        strokeWidth: 2,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
 
-          // ── Footer ────────────────────────────────────────────────────
-          Positioned(
-            bottom: 0,
-            left: 0,
-            right: 0,
-            child: SafeArea(
-              child: Padding(
-                padding: EdgeInsets.only(bottom: 16.0),
-                child: Text(
-                  'Developed by Heru Gunawan',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: footerColor,
-                    fontSize: 12.0,
-                    letterSpacing: 0.3,
+            // ── Footer ──────────────────────────────────────────────────
+            const Positioned(
+              bottom: 0,
+              left: 0,
+              right: 0,
+              child: SafeArea(
+                child: Padding(
+                  padding: EdgeInsets.only(bottom: 16.0),
+                  child: Text(
+                    'Developed by Heru Gunawan',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Colors.white54,
+                      fontSize: 12.0,
+                      letterSpacing: 0.3,
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

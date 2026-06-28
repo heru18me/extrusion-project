@@ -9,7 +9,6 @@ import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_text_field.dart';
 
 /// Login screen — per UI_TEXT.md:
-///   Title:    "ExtruVision"
 ///   Subtitle: "Sign in to your account"
 ///   Button:   "Sign in" / "Signing in..."
 ///   Errors:   "Invalid operator number or password"
@@ -74,192 +73,152 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   @override
   Widget build(BuildContext context) {
     final auth = ref.watch(authProvider);
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final size = MediaQuery.of(context).size;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
+      resizeToAvoidBottomInset: true,
       body: Stack(
         children: [
-          // ── Background gradient ─────────────────────────────────────────
+          // ── Layer 1: Full-screen gradient background ──────────────────
           Container(
-            decoration: BoxDecoration(
+            width: double.infinity,
+            height: double.infinity,
+            decoration: const BoxDecoration(
               gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: isDark
-                    ? [AppColors.darkBackground, AppColors.darkSurface]
-                    : [
-                        AppColors.primary.withValues(alpha: 0.06),
-                        AppColors.lightBackground,
-                      ],
+                colors: [Color(0xFF1565C0), Color(0xFF0A1628)],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
               ),
             ),
           ),
 
-          // ── Top accent bar ──────────────────────────────────────────────
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: Container(
-              height: size.height * 0.30,
-              decoration: BoxDecoration(
-                color: AppColors.primary,
-                borderRadius: const BorderRadius.only(
-                  bottomLeft: Radius.circular(40),
-                  bottomRight: Radius.circular(40),
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.primary.withValues(alpha: 0.3),
-                    blurRadius: 24,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
-              ),
+          // ── Layer 2: Content ──────────────────────────────────────────
+          FadeTransition(
+            opacity: _fadeAnim,
+            child: SlideTransition(
+              position: _slideAnim,
               child: SafeArea(
                 child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(
-                      Icons.factory_rounded,
-                      size: 52,
-                      color: Colors.white,
-                    ),
-                    const SizedBox(height: 12),
-                    const Text(
-                      'ExtruVision',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 24,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.3,
+                    // TOP: logo section
+                    Expanded(
+                      flex: 2,
+                      child: Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Image.asset(
+                              'assets/images/logo.png',
+                              width: 220,
+                              height: 220,
+                            ),
+                            const SizedBox(height: 12),
+                            const Text(
+                              'Sign in to your account',
+                              style: TextStyle(
+                                color: Colors.white70,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w400,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Sign in to your account',
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.8),
-                        fontSize: 14,
+
+                    // BOTTOM: card with form
+                    Container(
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: isDark ? const Color(0xFF151F2E) : Colors.white,
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(32),
+                        ),
+                      ),
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(24, 32, 24, 40),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            // ── Error banner ────────────────────────────
+                            if (auth.errorMessage != null) ...[
+                              _ErrorBanner(message: auth.errorMessage!),
+                              const SizedBox(height: AppSizes.spaceM),
+                            ],
+
+                            // ── Operator Number ─────────────────────────
+                            AppTextField(
+                              label: 'Operator number',
+                              hint: 'Enter your operator number',
+                              controller: _operatorNumberController,
+                              // TextInputType.number shows numeric keyboard
+                              // but the value is always stored as String
+                              keyboardType: TextInputType.number,
+                              textInputAction: TextInputAction.next,
+                              prefixIcon: Icons.badge_outlined,
+                              focusNode: _operatorNumberFocus,
+                              enabled: !auth.isLoading,
+                              onSubmitted: (_) =>
+                                  FocusScope.of(context).requestFocus(_passwordFocus),
+                            ),
+
+                            const SizedBox(height: AppSizes.spaceM),
+
+                            // ── Password ─────────────────────────────────
+                            AppTextField(
+                              label: 'Password',
+                              hint: 'Enter your password',
+                              controller: _passwordController,
+                              obscureText: true,
+                              textInputAction: TextInputAction.done,
+                              prefixIcon: Icons.lock_outline,
+                              focusNode: _passwordFocus,
+                              enabled: !auth.isLoading,
+                              onSubmitted: (_) => _submit(),
+                            ),
+
+                            const SizedBox(height: AppSizes.spaceXL),
+
+                            // ── Sign in button ────────────────────────────
+                            AppButton(
+                              label: 'Sign in',
+                              loadingLabel: 'Signing in...',
+                              isLoading: auth.isLoading,
+                              onPressed: _submit,
+                            ),
+
+                            const SizedBox(height: AppSizes.spaceM),
+
+                            // ── Theme toggle ──────────────────────────────
+                            Center(
+                              child: TextButton.icon(
+                                onPressed: () =>
+                                    ref.read(themeProvider.notifier).toggle(),
+                                icon: Icon(
+                                  isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+                                  size: 18,
+                                ),
+                                label: Text(isDark ? 'Light mode' : 'Dark mode'),
+                              ),
+                            ),
+
+                            const SizedBox(height: AppSizes.spaceXL),
+
+                            // ── Footer ────────────────────────────────────
+                            Text(
+                              'Developed by Heru Gunawan',
+                              style: TextStyle(
+                                fontSize: 12.0,
+                                color: isDark ? Colors.white54 : Colors.black38,
+                                letterSpacing: 0.3,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ],
-                ),
-              ),
-            ),
-          ),
-
-          // ── Login card ──────────────────────────────────────────────────
-          Positioned(
-            top: size.height * 0.26,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: FadeTransition(
-              opacity: _fadeAnim,
-              child: SlideTransition(
-                position: _slideAnim,
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSizes.spaceM,
-                    AppSizes.spaceXL,
-                    AppSizes.spaceM,
-                    AppSizes.spaceXXL,
-                  ),
-                  child: Column(
-                    children: [
-                      Card(
-                        elevation: 8,
-                        shadowColor: AppColors.primary.withValues(alpha: 0.15),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(AppSizes.spaceXL),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              // ── Error banner ──────────────────────────────
-                              if (auth.errorMessage != null) ...[
-                                _ErrorBanner(message: auth.errorMessage!),
-                                const SizedBox(height: AppSizes.spaceM),
-                              ],
-
-                              // ── Operator Number ────────────────────────────
-                              AppTextField(
-                                label: 'Operator number',
-                                hint: 'Enter your operator number',
-                                controller: _operatorNumberController,
-                                // TextInputType.number shows numeric keyboard
-                                // but the value is always stored as String
-                                keyboardType: TextInputType.number,
-                                textInputAction: TextInputAction.next,
-                                prefixIcon: Icons.badge_outlined,
-                                focusNode: _operatorNumberFocus,
-                                enabled: !auth.isLoading,
-                                onSubmitted: (_) =>
-                                    FocusScope.of(context).requestFocus(_passwordFocus),
-                              ),
-
-                              const SizedBox(height: AppSizes.spaceM),
-
-                              // ── Password ──────────────────────────────────
-                              AppTextField(
-                                label: 'Password',
-                                hint: 'Enter your password',
-                                controller: _passwordController,
-                                obscureText: true,
-                                textInputAction: TextInputAction.done,
-                                prefixIcon: Icons.lock_outline,
-                                focusNode: _passwordFocus,
-                                enabled: !auth.isLoading,
-                                onSubmitted: (_) => _submit(),
-                              ),
-
-                              const SizedBox(height: AppSizes.spaceXL),
-
-                              // ── Sign in button ────────────────────────────
-                              AppButton(
-                                label: 'Sign in',
-                                loadingLabel: 'Signing in...',
-                                isLoading: auth.isLoading,
-                                onPressed: _submit,
-                              ),
-
-                              const SizedBox(height: AppSizes.spaceM),
-
-                              // ── Theme toggle ──────────────────────────────
-                              Center(
-                                child: TextButton.icon(
-                                  onPressed: () =>
-                                      ref.read(themeProvider.notifier).toggle(),
-                                  icon: Icon(
-                                    isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
-                                    size: 18,
-                                  ),
-                                  label: Text(isDark ? 'Light mode' : 'Dark mode'),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-
-                      // ── Footer ────────────────────────────────────────────
-                      const SizedBox(height: AppSizes.spaceXL),
-                      Text(
-                        'Developed by Heru Gunawan',
-                        style: TextStyle(
-                          fontSize: 12.0,
-                          color: isDark ? Colors.white70 : Colors.black54,
-                          letterSpacing: 0.3,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
-                  ),
                 ),
               ),
             ),

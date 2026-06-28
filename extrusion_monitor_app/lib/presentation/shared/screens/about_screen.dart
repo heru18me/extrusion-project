@@ -41,7 +41,11 @@ class AboutScreen extends ConsumerWidget {
   Widget _buildHeader(bool isDark) {
     return Column(
       children: [
-        const Icon(Icons.factory_rounded, size: 72, color: AppColors.primary),
+        Image.asset(
+          'assets/images/logo.png',
+          width: 100,
+          height: 100,
+        ),
         const SizedBox(height: AppSizes.spaceM),
         const Text(
           'ExtruVision',
