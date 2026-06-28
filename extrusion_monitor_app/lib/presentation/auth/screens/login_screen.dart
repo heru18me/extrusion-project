@@ -99,9 +99,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
               child: SafeArea(
                 child: Column(
                   children: [
-                    // TOP: logo section
-                    Expanded(
+                    // TOP: logo section — Flexible so it shrinks when keyboard appears
+                    Flexible(
                       flex: 2,
+                      fit: FlexFit.loose,
                       child: Center(
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -125,16 +126,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                       ),
                     ),
 
-                    // BOTTOM: card with form
-                    Container(
-                      width: double.infinity,
-                      decoration: BoxDecoration(
-                        color: isDark ? const Color(0xFF151F2E) : Colors.white,
-                        borderRadius: const BorderRadius.vertical(
-                          top: Radius.circular(32),
+                    // BOTTOM: card with form — reverse scroll keeps card visible above keyboard
+                    SingleChildScrollView(
+                      reverse: true,
+                      child: Container(
+                        width: double.infinity,
+                        decoration: BoxDecoration(
+                          color: isDark ? const Color(0xFF151F2E) : Colors.white,
+                          borderRadius: const BorderRadius.vertical(
+                            top: Radius.circular(32),
+                          ),
                         ),
-                      ),
-                      child: SingleChildScrollView(
                         padding: const EdgeInsets.fromLTRB(24, 32, 24, 40),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
