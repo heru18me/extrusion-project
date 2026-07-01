@@ -425,52 +425,106 @@ class _ParameterScreenState extends ConsumerState<ParameterScreen> {
               style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
             ),
             const SizedBox(height: 12),
-            Row(
-              children: [
-                SizedBox(
-                  width: 160,
-                  height: 100,
-                  child: FittedBox(
-                    fit: BoxFit.fill,
-                    child: Switch(
-                      value: formState.machineStatus,
-                      onChanged: (val) =>
-                          ref.read(logFormProvider.notifier).setMachineStatus(val),
-                      activeThumbColor: Colors.green,
-                      inactiveThumbColor: Colors.red,
-                      activeTrackColor: Colors.green.shade200,
-                      inactiveTrackColor: Colors.red.shade200,
-                      trackOutlineColor:
-                          WidgetStateProperty.resolveWith((states) {
-                        if (states.contains(WidgetState.selected)) {
-                          return Colors.green.shade700;
-                        }
-                        return Colors.red.shade700;
-                      }),
-                      trackOutlineWidth: WidgetStateProperty.all(2.0),
-                      thumbIcon: WidgetStateProperty.resolveWith(
-                        (_) => const Icon(
-                          Icons.power_settings_new,
-                          color: Colors.white,
-                          size: 18,
+            GestureDetector(
+              onTap: () {
+                ref.read(logFormProvider.notifier)
+                   .setMachineStatus(!formState.machineStatus);
+              },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 300),
+                width: 200,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF1A1A2E),
+                  borderRadius: BorderRadius.circular(28),
+                  border: Border.all(
+                    color: formState.machineStatus
+                        ? const Color(0xFF00FF00).withValues(alpha: 0.4)
+                        : Colors.white.withValues(alpha: 0.1),
+                    width: 1.5,
+                  ),
+                  boxShadow: formState.machineStatus
+                      ? [
+                          BoxShadow(
+                            color: const Color(0xFF00AA00).withValues(alpha: 0.4),
+                            blurRadius: 16,
+                            spreadRadius: 2,
+                          ),
+                        ]
+                      : [],
+                ),
+                child: Stack(
+                  children: [
+                    Positioned(
+                      left: 16,
+                      top: 0,
+                      bottom: 0,
+                      child: Center(
+                        child: Text(
+                          'OFF',
+                          style: TextStyle(
+                            color: !formState.machineStatus
+                                ? Colors.white70
+                                : Colors.white24,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 1,
+                          ),
                         ),
                       ),
                     ),
-                  ),
+                    Positioned(
+                      right: 16,
+                      top: 0,
+                      bottom: 0,
+                      child: Center(
+                        child: Text(
+                          'ON',
+                          style: TextStyle(
+                            color: formState.machineStatus
+                                ? Colors.white
+                                : Colors.white24,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 1,
+                          ),
+                        ),
+                      ),
+                    ),
+                    AnimatedPositioned(
+                      duration: const Duration(milliseconds: 300),
+                      curve: Curves.easeInOut,
+                      left: formState.machineStatus ? 200 - 52 : 4,
+                      top: 4,
+                      bottom: 4,
+                      child: Container(
+                        width: 48,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: formState.machineStatus
+                              ? const Color(0xFF00AA00)
+                              : const Color(0xFF444444),
+                          boxShadow: formState.machineStatus
+                              ? [
+                                  BoxShadow(
+                                    color: const Color.fromARGB(164, 0, 255, 0)
+                                        .withValues(alpha: 0.5),
+                                    blurRadius: 12,
+                                    spreadRadius: 1,
+                                  ),
+                                ]
+                              : [],
+                        ),
+                        child: const Icon(
+                          Icons.power_settings_new,
+                          color: Colors.white,
+                          size: 22,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 16),
-                Text(
-                  formState.machineStatus ? 'ON' : 'OFF',
-                  style: TextStyle(
-                    color: formState.machineStatus
-                        ? Colors.green.shade700
-                        : Colors.red.shade700,
-                    fontWeight: FontWeight.w900,
-                    fontSize: 23,
-                    letterSpacing: 1.2,
-                  ),
-                ),
-              ],
+              ),
             ),
 
             if (!formState.machineStatus) ...[
