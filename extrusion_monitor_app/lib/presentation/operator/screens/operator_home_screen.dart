@@ -800,7 +800,7 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
                             boxShadow: formState.machineStatus
                                 ? [
                                     BoxShadow(
-                                      color: const Color(0xFF00FF00).withValues(alpha: 0.5),
+                                      color: const Color.fromARGB(177, 0, 255, 0).withValues(alpha: 0.5),
                                       blurRadius: 7,
                                       spreadRadius: 1,
                                     ),
