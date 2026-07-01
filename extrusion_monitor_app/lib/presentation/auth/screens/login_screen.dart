@@ -152,10 +152,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                               const SizedBox(height: AppSizes.spaceM),
                             ],
 
-                            // ── Operator Number ─────────────────────────
+                            // ── ID Number ─────────────────────────
                             AppTextField(
-                              label: 'Operator number',
-                              hint: 'Enter your operator number',
+                              label: 'ID Number',
+                              hint: 'Enter your ID Number',
                               controller: _operatorNumberController,
                               // TextInputType.number shows numeric keyboard
                               // but the value is always stored as String
@@ -199,7 +199,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                             Text(
                               'Developed by Heru Gunawan',
                               style: TextStyle(
-                                fontSize: 12.0,
+                                fontSize: 13.0,
                                 color: isDark ? Colors.white54 : Colors.black38,
                                 letterSpacing: 0.3,
                               ),
