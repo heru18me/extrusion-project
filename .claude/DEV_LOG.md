@@ -191,17 +191,100 @@ bur       = (width / effectiveSize) * 0.6368  // null if size <= 0
 
 ---
 
-### Session 6 — UI Improvements: Searchable Dropdown
-**Tanggal:** [isi tanggal]
-**Tool:** Claude Code VS Code
-**Status:** 🔄 In Progress
+### Session 6 — Sprint 10: Flutter Admin Screens (Complete)
+**Tanggal:** 1–2 July 2026
+**Tool:** VS Code + Claude Code
+**Status:** ✅ Selesai
 
-#### Tasks Planned:
-- [ ] Add package `dropdown_search: ^6.0.1`
-- [ ] Searchable dropdown untuk Operator
-- [ ] Searchable dropdown untuk Machine
-- [ ] Searchable dropdown untuk Product
-- [ ] Test search by name dan number
+#### Tasks Completed:
+
+**Admin Screens (10 screens):**
+- ✅ AdminHomeScreen — SliverAppBar gradient, machine grid 62 mesin, summary strip, live polling 5s, IoT badge A3/B10
+- ✅ EngineeringScreen — yield chart fl_chart, machine selector grouped A/B/C/D, stats row Avg/Max/Min
+- ✅ HistoryScreen — filter panel (date/machine/customer/shift), paginated log cards, export PDF/Excel
+- ✅ ParameterScreen — full operator form mirror, customer→product filter, multi-screw heater grouping
+- ✅ SettingScreen — machine CRUD, add/edit bottom sheet, toggle active, navigate to heater/IoT
+- ✅ SettingHeaterScreen — heater zones grouped by screw (A-OUT/B-MID/C-INNER), add/edit/toggle
+- ✅ SettingIotScreen — input mode switcher manual/iot, device token generate/revoke, clipboard copy
+- ✅ ProductScreen — customer filter chips, 9-field form, import Excel fallback
+- ✅ CustomerScreen — CRUD customers, live product count, deactivate confirm
+- ✅ AdminUserScreen — 51 users, filter by position, avatar initials, reset password
+
+**Supporting Files Created/Updated:**
+- log_provider.dart — YieldPoint, yieldChartProvider, logHistoryProvider (applyFilter, loadMore, export)
+- customer_model.dart, customer_repository.dart, customer_provider.dart
+- heater_config_repository.dart — CRUD heater zones
+- product_model.dart, product_repository.dart — + customerId, customerName, revision, etc.
+- operator_repository.dart, operator_provider.dart — + allUsersProvider, full CRUD
+- machine_provider.dart, machine_repository.dart — + allMachinesProvider, allHeatersProvider
+- api_endpoints.dart — semua endpoint baru
+- app_router.dart — semua 9 admin routes terdaftar
+- admin_drawer.dart — hamburger menu + dark mode toggle
+
+**UI Improvements:**
+- Drawer navigation (hamburger menu) menggantikan bottom nav bar
+- Custom dark power toggle (dark bg, green glow, OFF/ON labels, sliding thumb)
+- Splash + Login screen redesign — gradient biru gelap, logo besar
+- About screen redesign — full gradient, logo STEKOM + developer info
+- Login: ID number label, hide logo saat keyboard, card stick to bottom
+- position/jabatan di operator home screen header
+
+#### Bugs Fixed:
+| Bug | Root Cause | Solution |
+|-----|-----------|----------|
+| App crash on startup | `ref.listen()` di `initState()` | Pindah ke `build()` method |
+| App crash (emulator) | GPU rendering issue emulator lama | Ganti ke emulator sdk gphone64 arm64 |
+| Splash logo tidak muncul | Logo background hitam + app crash | Ganti logo PNG transparent 800x800 |
+| History connection error | `MachineLogModel.fromJson()` null cast | Fix `(json[key] ?? 0.0 as num)` → `((json[key] ?? 0.0) as num)` |
+| History parse error | `machine_id` + `operator_id` null di API | Cast ke `int?` dengan fallback 0 |
+| Users Engineer kosong | `/api/v1/operators` hanya return role='operator' | Remove role filter di UserController |
+| position kosong di header | `AuthController.formatUser()` tidak include position | Tambah position + department ke formatUser() |
+| Login overflow 58px | Flexible tidak shrink cukup saat keyboard | Hide logo saat keyboard visible, mainAxisAlignment.end |
+| Login card floating | Column tidak push card ke bottom | mainAxisAlignment: MainAxisAlignment.end |
+| About back button crash | `GoError: nothing to pop` | Ganti `context.go` → `context.push` dari drawer |
+
+#### Key Learnings:
+- `ref.listen()` hanya boleh di dalam `build()` — tidak boleh di `initState()`
+- `ref.listenManual()` untuk penggunaan di luar build context (constructor)
+- Emulator GPU issue bisa menyebabkan silent crash tanpa Dart exception
+- `(json[key] ?? 0.0 as num)` salah — harus `((json[key] ?? 0.0) as num)`
+- `context.push()` untuk sub-screens (ada history), `context.go()` untuk main nav
+- Laravel `formatUser()` harus include semua field yang dibutuhkan Flutter
+- `/api/v1/operators` endpoint harus return semua roles untuk admin screen
+
+#### Files Changed (Flutter):
+| File | Change |
+|------|--------|
+| `app.dart` | Move ref.listen to build() |
+| `app_router.dart` | Add 9 admin routes |
+| `admin_home_screen.dart` | New — main admin dashboard |
+| `engineering_screen.dart` | New — yield chart |
+| `history_screen.dart` | New — log history |
+| `parameter_screen.dart` | New — admin form |
+| `setting_screen.dart` | New — machine CRUD |
+| `setting_heater_screen.dart` | New — heater zones |
+| `setting_iot_screen.dart` | New — IoT config |
+| `product_screen.dart` | New — product management |
+| `customer_screen.dart` | New — customer management |
+| `admin_user_screen.dart` | New — user management |
+| `admin_drawer.dart` | New — shared drawer |
+| `splash_screen.dart` | Redesign gradient + logo |
+| `login_screen.dart` | Redesign + overflow fix |
+| `about_screen.dart` | Redesign gradient dark |
+| `machine_log_model.dart` | Fix null cast + new fields |
+| `user_model.dart` | Add position + department |
+| `heater_config_model.dart` | Add screwName + isMultiScrew |
+| `product_model.dart` | Add customer fields |
+| `log_provider.dart` | Add history provider |
+| `customer_provider.dart` | New |
+| `operator_provider.dart` | Add allUsersProvider |
+| `machine_provider.dart` | Add allMachinesProvider, allHeatersProvider |
+
+#### Files Changed (Laravel):
+| File | Change |
+|------|--------|
+| `AuthController.php` | Add position + department to formatUser() |
+| `UserController.php` | Remove role filter from operators endpoint |
 
 ---
 
@@ -297,7 +380,7 @@ if ($user->machineLogs()->exists()) {
 | 8 | Operator Form + Calculations | ✅ Done |
 | 9 | IoT Auto-fill + Offline Queue | ✅ Done |
 | 9+ | UI Improvements OperatorHomeScreen | ✅ Done |
-| **10** | **Flutter Admin Screens** | **🔄 In Progress** |
+| **10** | **Flutter Admin Screens** | **✅ Done** |
 | 10+ | Backend scope changes (customers, screw_name, position) | 🔄 Pending |
 | 11-14 | Web Dashboard | ⏳ Pending |
 | 15-16 | IoT Integration (A3 + B10) | ⏳ Pending |
@@ -308,14 +391,14 @@ if ($user->machineLogs()->exists()) {
 |--------|--------|
 | AdminHomeScreen | ✅ Done |
 | EngineeringScreen | ✅ Done |
-| HistoryScreen | ⏳ Pending |
-| ParameterScreen | ⏳ Pending |
-| SettingScreen | ⏳ Pending |
-| SettingHeaterScreen | ⏳ Pending |
-| SettingIotScreen | ⏳ Pending |
-| ProductScreen | ⏳ Pending |
-| CustomerScreen | ⏳ Pending |
-| AdminUserScreen | ⏳ Pending |
+| HistoryScreen | ✅ Done |
+| ParameterScreen | ✅ Done |
+| SettingScreen | ✅ Done |
+| SettingHeaterScreen | ✅ Done |
+| SettingIotScreen | ✅ Done |
+| ProductScreen | ✅ Done |
+| CustomerScreen | ✅ Done |
+| AdminUserScreen | ✅ Done |
 
 ---
 
