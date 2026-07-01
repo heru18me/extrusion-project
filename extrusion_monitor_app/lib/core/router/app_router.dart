@@ -160,7 +160,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 /// Triggers router re-evaluation whenever auth or lock state changes.
 class RouterRefreshNotifier extends ChangeNotifier {
   RouterRefreshNotifier(Ref ref) {
-    ref.listen(authProvider, (_, next) => notifyListeners());
-    ref.listen(sessionLockProvider, (_, next) => notifyListeners());
+    ref.listen(authProvider, (_, _) => notifyListeners());
+    ref.listen(sessionLockProvider, (_, _) => notifyListeners());
   }
 }
