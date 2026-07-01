@@ -19,7 +19,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // Register middleware aliases per NAMING.md
         $middleware->alias([
             'role'         => \App\Http\Middleware\CheckRole::class,
-            'device.token' => \App\Http\Middleware\CheckDeviceToken::class, // Sprint 3
+            'device.token' => \App\Http\Middleware\CheckDeviceToken::class,
+            'web.admin'    => \App\Http\Middleware\EnsureWebAdmin::class,
         ]);
 
         // Stateful domains for Sanctum (web session auth)

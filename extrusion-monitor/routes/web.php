@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Web\AuthController;
 use App\Http\Controllers\Web\DisplayController;
 use Illuminate\Support\Facades\Route;
 
@@ -12,19 +13,20 @@ Route::get('/display/{token}', [DisplayController::class, 'show'])
     ->name('display.show');
 
 // ── Auth routes ───────────────────────────────────────────────────────────────
-// TODO Sprint 11 Task 2: replace closures with AuthController
 Route::middleware('guest')->group(function () {
-    Route::get('/login', fn () => view('auth.login'))->name('login');
-    Route::post('/login', fn () => back())->name('login.submit');
+    Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+    Route::post('/login', [AuthController::class, 'login'])
+        ->middleware('throttle:5,1')
+        ->name('login.submit');
 });
 
-Route::post('/logout', fn () => redirect()->route('login'))
+Route::post('/logout', [AuthController::class, 'logout'])
     ->middleware('auth')
     ->name('logout');
 
-// ── Authenticated dashboard routes ────────────────────────────────────────────
-// TODO Sprint 11 Tasks 2–5: replace closures with respective controllers
-Route::middleware('auth')->group(function () {
+// ── Authenticated admin-only dashboard routes ─────────────────────────────────
+// TODO Sprint 11 Tasks 3–5: replace closures with respective controllers
+Route::middleware(['auth', 'web.admin'])->group(function () {
     // TODO: DashboardController
     Route::get('/dashboard', fn () => view('dashboard.index'))->name('dashboard');
 
@@ -38,10 +40,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/parameter', fn () => view('parameter.index'))->name('parameter');
 
     // TODO: SettingController
-    Route::get('/settings',             fn () => view('setting.index'))         ->name('settings');
-    Route::get('/settings/heater/{id}', fn () => view('setting.heater'))        ->name('settings.heater');
-    Route::get('/settings/iot/{id}',    fn () => view('setting.iot'))           ->name('settings.iot');
-    Route::get('/settings/display',     fn () => view('setting.display'))       ->name('settings.display');
+    Route::get('/settings',             fn () => view('setting.index'))   ->name('settings');
+    Route::get('/settings/heater/{id}', fn () => view('setting.heater'))  ->name('settings.heater');
+    Route::get('/settings/iot/{id}',    fn () => view('setting.iot'))     ->name('settings.iot');
+    Route::get('/settings/display',     fn () => view('setting.display')) ->name('settings.display');
 
     // TODO: ProductController (Web)
     Route::get('/products',  fn () => view('product.index')) ->name('products');
