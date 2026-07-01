@@ -33,17 +33,6 @@ class _MyAppState extends ConsumerState<MyApp> {
     _sessionLockService = SessionLockService(ref);
     WidgetsBinding.instance.addObserver(_sessionLockService);
 
-    // Pasang listener untuk flush antrian offline saat koneksi pulih
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.listen(connectivityProvider, (previous, next) {
-        final wasOffline = previous?.value == false || previous == null;
-        final isNowOnline = next.value == true;
-        if (wasOffline && isNowOnline) {
-          // Kirim ulang semua log yang tertunda saat online kembali
-          OfflineQueueService().flushAll(LogRepository());
-        }
-      });
-    });
   }
 
   @override
@@ -54,6 +43,14 @@ class _MyAppState extends ConsumerState<MyApp> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(connectivityProvider, (previous, next) {
+      final wasOffline = previous?.value == false || previous == null;
+      final isNowOnline = next.value == true;
+      if (wasOffline && isNowOnline) {
+        OfflineQueueService().flushAll(LogRepository());
+      }
+    });
+
     final themeMode = ref.watch(themeProvider);
     final router = ref.watch(appRouterProvider);
 
