@@ -93,6 +93,9 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(currentUserProvider);
+    debugPrint('USER POSITION: ${user?.position}');
+    debugPrint('USER NAME: ${user?.name}');
+    debugPrint('USER DEPT: ${user?.department}');
     final formState = ref.watch(logFormProvider);
     final calcResult = ref.watch(calculationProvider);
     final offlineCount = ref.watch(offlineQueueCountProvider);
@@ -395,6 +398,16 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
               style: TextStyle(
                 color: Colors.white.withValues(alpha: 0.8),
                 fontSize: 13,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              user.position,
+              style: const TextStyle(
+                color: Colors.white70,
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                letterSpacing: 0.3,
               ),
             ),
           ],

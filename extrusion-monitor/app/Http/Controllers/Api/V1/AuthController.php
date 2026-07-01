@@ -123,6 +123,8 @@ class AuthController extends Controller
             'name'            => $user->name,
             'operator_number' => $user->operator_number,
             'role'            => $user->role,
+            'position'        => $user->position,
+            'department'      => $user->department,
             'date_joined'     => $user->date_joined?->toDateString(),
             'is_active'       => $user->is_active,
         ];
