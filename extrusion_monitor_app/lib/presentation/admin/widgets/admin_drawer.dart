@@ -88,6 +88,13 @@ class AdminDrawer extends ConsumerWidget {
                     route: '/admin/user',
                     isDark: isDark,
                   ),
+                  _buildNavItem(
+                    context,
+                    icon: Icons.info_outline,
+                    label: 'About',
+                    route: '/about',
+                    isDark: isDark,
+                  ),
                   const Divider(height: 1, indent: 16, endIndent: 16),
                   const SizedBox(height: 8),
                   // Dark mode toggle
