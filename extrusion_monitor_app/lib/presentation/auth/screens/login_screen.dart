@@ -73,6 +73,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   Widget build(BuildContext context) {
     final auth = ref.watch(authProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final keyboardHeight = MediaQuery.of(context).viewInsets.bottom;
+    final isKeyboardVisible = keyboardHeight > 100;
 
     return Scaffold(
       resizeToAvoidBottomInset: true,
@@ -98,33 +100,36 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
               position: _slideAnim,
               child: SafeArea(
                 child: Column(
+                  mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    // TOP: logo section — Flexible so it shrinks when keyboard appears
-                    Flexible(
-                      flex: 2,
-                      fit: FlexFit.loose,
-                      child: Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Image.asset(
-                              'assets/images/logo.png',
-                              width: 220,
-                              height: 220,
-                            ),
-                            const SizedBox(height: 12),
-                            const Text(
-                              'Sign in to your account',
-                              style: TextStyle(
-                                color: Colors.white70,
-                                fontSize: 15,
-                                fontWeight: FontWeight.w400,
+                    // TOP: logo section — hidden when keyboard appears to prevent overflow
+                    if (!isKeyboardVisible)
+                      Flexible(
+                        flex: 1,
+                        fit: FlexFit.loose,
+                        child: Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Image.asset(
+                                'assets/images/logo.png',
+                                width: 220,
+                                height: 220,
                               ),
-                            ),
-                          ],
+                              const SizedBox(height: 12),
+                              const Text(
+                                'Sign in to your account',
+                                style: TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w400,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
+                    if (isKeyboardVisible) const Spacer(),
 
                     // BOTTOM: card with form — reverse scroll keeps card visible above keyboard
                     SingleChildScrollView(
