@@ -57,9 +57,9 @@ class MachineLogModel {
   factory MachineLogModel.fromJson(Map<String, dynamic> json) {
     return MachineLogModel(
       id: json['id'] as int,
-      machineId: json['machine_id'] as int,
+      machineId: json['machine_id'] as int? ?? 0,
       machineNumber: json['machine_number'] as String? ?? '',
-      operatorId: json['operator_id'] as int,
+      operatorId: json['operator_id'] as int? ?? 0,
       operatorName: json['operator_name'] as String?,
       productId: json['product_id'] as int?,
       customerId: json['customer_id'] as int?,
@@ -76,10 +76,10 @@ class MachineLogModel {
       outputKgHr: json['output_kg_hr'] != null ? (json['output_kg_hr'] as num).toDouble() : null,
       yieldValue: json['yield_value'] != null ? (json['yield_value'] as num).toDouble() : null,
       burValue: json['bur_value'] != null ? (json['bur_value'] as num).toDouble() : null,
-      snapshotMaxRpm: (json['snapshot_max_rpm'] ?? 0.0 as num).toDouble(),
-      snapshotMaxSpeed: (json['snapshot_max_speed'] ?? 0.0 as num).toDouble(),
-      snapshotMaxBlower: (json['snapshot_max_blower'] ?? 0.0 as num).toDouble(),
-      snapshotDieHead: (json['snapshot_die_head'] ?? 0.0 as num).toDouble(),
+      snapshotMaxRpm: ((json['snapshot_max_rpm'] ?? 0.0) as num).toDouble(),
+      snapshotMaxSpeed: ((json['snapshot_max_speed'] ?? 0.0) as num).toDouble(),
+      snapshotMaxBlower: ((json['snapshot_max_blower'] ?? 0.0) as num).toDouble(),
+      snapshotDieHead: ((json['snapshot_die_head'] ?? 0.0) as num).toDouble(),
       loggedAt: DateTime.parse(json['logged_at'] as String),
     );
   }
