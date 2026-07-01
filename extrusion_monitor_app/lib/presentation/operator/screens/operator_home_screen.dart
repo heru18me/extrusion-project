@@ -405,7 +405,7 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
               user.position,
               style: const TextStyle(
                 color: Colors.white70,
-                fontSize: 12,
+                fontSize: 15,
                 fontWeight: FontWeight.w500,
                 letterSpacing: 0.3,
               ),
