@@ -122,28 +122,31 @@ class AboutScreen extends ConsumerWidget {
   Widget _buildDeveloperSection() {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 24),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          CircleAvatar(
-            radius: 40,
-            backgroundColor: Colors.white.withValues(alpha: 0.15),
-            backgroundImage:
-                const AssetImage('assets/images/developer_photo.jpg'),
-            onBackgroundImageError: (_, _) {},
-            child: null,
-          ),
-          const SizedBox(width: 16),
-          const Expanded(
-            child: Column(
+      child: Center(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: Image.asset(
+                'assets/images/developer_photo.jpg',
+                width: 90,
+                height: 120,
+                fit: BoxFit.cover,
+              ),
+            ),
+            const SizedBox(width: 16),
+            const Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
                   'Heru Gunawan',
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 16,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 SizedBox(height: 4),
@@ -151,21 +154,20 @@ class AboutScreen extends ConsumerWidget {
                   'NIM: 1122100070',
                   style: TextStyle(color: Colors.white70, fontSize: 13),
                 ),
+                SizedBox(height: 2),
                 Text(
                   'S1 Teknik Informatika',
                   style: TextStyle(color: Colors.white70, fontSize: 13),
                 ),
+                SizedBox(height: 2),
                 Text(
                   'Universitas STEKOM',
-                  style: TextStyle(
-                    color: Colors.white60,
-                    fontSize: 12,
-                  ),
+                  style: TextStyle(color: Colors.white60, fontSize: 12),
                 ),
               ],
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
