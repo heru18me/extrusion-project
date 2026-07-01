@@ -36,76 +36,96 @@
 
     <div class="flex h-screen overflow-hidden">
 
-        {{-- Sidebar --}}
+        {{-- ── Sidebar ────────────────────────────────────────────────────────── --}}
         <aside
             :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'"
-            class="fixed inset-y-0 left-0 z-30 flex flex-col w-64 bg-primary-800 dark:bg-gray-950 transition-transform duration-300 ease-in-out lg:relative lg:translate-x-0 lg:flex lg:flex-shrink-0"
+            class="fixed inset-y-0 left-0 z-30 flex flex-col w-64
+                   bg-primary-800 dark:bg-gray-950
+                   transition-transform duration-300 ease-in-out
+                   lg:relative lg:translate-x-0 lg:flex lg:flex-shrink-0"
         >
-            {{-- Logo / App name --}}
-            <div class="flex items-center h-16 px-6 border-b border-primary-700 dark:border-gray-800 flex-shrink-0">
-                <span class="text-white font-bold text-xl tracking-wide">ExtruVision</span>
+            {{-- Branding --}}
+            <div class="flex-shrink-0 px-5 py-4 border-b border-primary-700 dark:border-gray-800">
+                <p class="text-white font-bold text-xl tracking-wide leading-tight">ExtruVision</p>
+                <p class="text-primary-300 dark:text-gray-500 text-xs mt-0.5">Machine monitoring</p>
             </div>
 
-            {{-- Navigation --}}
-            <nav class="flex-1 overflow-y-auto py-4">
+            {{-- Navigation — flex col so user section is pinned to bottom --}}
+            <nav class="flex-1 overflow-y-auto flex flex-col py-3">
                 @include('components.sidebar-nav')
             </nav>
-
-            {{-- User info --}}
-            @auth
-            <div class="flex-shrink-0 px-4 py-4 border-t border-primary-700 dark:border-gray-800">
-                <div class="flex items-center gap-3">
-                    <div class="flex-shrink-0 w-9 h-9 rounded-full bg-primary-600 dark:bg-gray-700 flex items-center justify-center">
-                        <span class="text-white text-sm font-medium leading-none">
-                            {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
-                        </span>
-                    </div>
-                    <div class="min-w-0 flex-1">
-                        <p class="text-sm font-medium text-white truncate">{{ auth()->user()->name }}</p>
-                        <p class="text-xs text-primary-300 dark:text-gray-400 truncate">{{ auth()->user()->position }}</p>
-                    </div>
-                </div>
-            </div>
-            @endauth
         </aside>
 
-        {{-- Main content area --}}
+        {{-- ── Main content ───────────────────────────────────────────────────── --}}
         <div class="flex flex-col flex-1 min-w-0 overflow-hidden">
 
             {{-- Top bar --}}
-            <header class="flex-shrink-0 flex items-center h-16 px-4 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 shadow-sm gap-4">
+            <header class="flex-shrink-0 flex items-center h-16 px-4
+                           bg-white dark:bg-gray-800
+                           border-b border-gray-200 dark:border-gray-700
+                           shadow-sm gap-3">
 
-                {{-- Mobile sidebar toggle --}}
+                {{-- Hamburger — mobile only --}}
                 <button
                     @click="sidebarOpen = !sidebarOpen"
-                    class="lg:hidden p-2 rounded-md text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 focus:outline-none"
+                    class="lg:hidden p-2 rounded-md
+                           text-gray-500 dark:text-gray-400
+                           hover:bg-gray-100 dark:hover:bg-gray-700
+                           focus:outline-none transition-colors"
                     aria-label="Toggle sidebar"
                 >
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M4 6h16M4 12h16M4 18h16"/>
                     </svg>
                 </button>
 
-                {{-- Page title slot --}}
+                {{-- Page title --}}
                 <h1 class="flex-1 text-base font-semibold text-gray-800 dark:text-gray-100 truncate">
-                    @yield('header', 'Dashboard')
+                    @yield('title', 'Dashboard')
                 </h1>
 
                 {{-- Dark mode toggle --}}
                 <button
                     @click="darkMode = !darkMode"
-                    class="p-2 rounded-md text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 focus:outline-none"
+                    class="p-2 rounded-md
+                           text-gray-500 dark:text-gray-400
+                           hover:bg-gray-100 dark:hover:bg-gray-700
+                           focus:outline-none transition-colors"
                     :aria-label="darkMode ? 'Switch to light mode' : 'Switch to dark mode'"
                 >
+                    {{-- Moon — shown in light mode --}}
                     <svg x-show="!darkMode" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+                              d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
                     </svg>
+                    {{-- Sun — shown in dark mode --}}
                     <svg x-show="darkMode" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="display:none">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M12 3v1m0 16v1m8.66-9h-1M4.34 12h-1m15.07-6.07-.71.71M6.34 17.66l-.71.71m12.73 0-.71-.71M6.34 6.34l-.71-.71M12 5a7 7 0 100 14A7 7 0 0012 5z"/>
+                              d="M12 3v1m0 16v1m8.66-9h-1M4.34 12h-1m15.07-6.07-.71.71M6.34 17.66l-.71.71m12.73 0-.71-.71M6.34 6.34l-.71-.71M12 5a7 7 0 100 14A7 7 0 0012 5z"/>
                     </svg>
                 </button>
+
+                {{-- User info — hidden on small screens --}}
+                @auth
+                <div class="hidden sm:flex items-center gap-3 pl-3 border-l border-gray-200 dark:border-gray-700">
+                    <div class="text-right min-w-0">
+                        <p class="text-sm font-medium text-gray-800 dark:text-gray-100 leading-tight truncate max-w-[160px]">
+                            {{ auth()->user()->name }}
+                        </p>
+                        <p class="text-xs text-gray-500 dark:text-gray-400 leading-tight">
+                            {{ auth()->user()->position }}
+                        </p>
+                    </div>
+                    <div class="w-8 h-8 flex-shrink-0 rounded-full
+                                bg-primary-100 dark:bg-gray-700
+                                flex items-center justify-center">
+                        <span class="text-primary-800 dark:text-gray-300 text-xs font-bold leading-none select-none">
+                            {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
+                        </span>
+                    </div>
+                </div>
+                @endauth
 
             </header>
 
