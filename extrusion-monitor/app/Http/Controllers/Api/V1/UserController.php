@@ -21,8 +21,7 @@ class UserController extends Controller
      */
     public function operators(): JsonResponse
     {
-        $operators = User::where('role', 'operator')
-            ->where('is_active', true)
+        $operators = User::where('is_active', true)
             ->orderBy('name')
             ->get();
 
