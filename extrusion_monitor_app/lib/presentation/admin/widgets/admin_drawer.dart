@@ -88,12 +88,45 @@ class AdminDrawer extends ConsumerWidget {
                     route: '/admin/user',
                     isDark: isDark,
                   ),
-                  _buildNavItem(
-                    context,
-                    icon: Icons.info_outline,
-                    label: 'About',
-                    route: '/about',
-                    isDark: isDark,
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+                    child: ListTile(
+                      dense: true,
+                      leading: Icon(
+                        Icons.info_outline,
+                        size: 20,
+                        color: currentRoute == '/about'
+                            ? AppColors.primary
+                            : (isDark
+                                ? AppColors.darkTextSecondary
+                                : AppColors.lightTextSecondary),
+                      ),
+                      title: Text(
+                        'About',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: currentRoute == '/about'
+                              ? FontWeight.w600
+                              : FontWeight.normal,
+                          color: currentRoute == '/about'
+                              ? AppColors.primary
+                              : (isDark
+                                  ? AppColors.darkTextPrimary
+                                  : AppColors.lightTextPrimary),
+                        ),
+                      ),
+                      tileColor: currentRoute == '/about'
+                          ? AppColors.primary.withValues(alpha: 0.1)
+                          : null,
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8)),
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 0),
+                      onTap: () {
+                        Navigator.of(context).pop();
+                        context.push('/about');
+                      },
+                    ),
                   ),
                   const Divider(height: 1, indent: 16, endIndent: 16),
                   const SizedBox(height: 8),
