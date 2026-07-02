@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Web\AuthController;
+use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\DisplayController;
 use Illuminate\Support\Facades\Route;
 
@@ -25,10 +26,9 @@ Route::post('/logout', [AuthController::class, 'logout'])
     ->name('logout');
 
 // ── Authenticated admin-only dashboard routes ─────────────────────────────────
-// TODO Sprint 11 Tasks 3–5: replace closures with respective controllers
+// TODO Sprint 11 Task 5: replace remaining closures with respective controllers
 Route::middleware(['auth', 'web.admin'])->group(function () {
-    // TODO: DashboardController
-    Route::get('/dashboard', fn () => view('dashboard.index'))->name('dashboard');
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     // TODO: PreviewController
     Route::get('/preview', fn () => view('display.preview'))->name('preview');

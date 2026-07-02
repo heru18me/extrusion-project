@@ -6,11 +6,15 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Machine\StoreMachineRequest;
 use App\Http\Requests\Machine\UpdateMachineRequest;
 use App\Models\Machine;
-use App\Models\MachineLog;
+use App\Services\MachineStatusService;
 use Illuminate\Http\JsonResponse;
 
 class MachineController extends Controller
 {
+    public function __construct(private readonly MachineStatusService $machineStatusService)
+    {
+    }
+
     /**
      * GET /api/v1/machines
      * [operator|admin]
@@ -38,28 +42,9 @@ class MachineController extends Controller
      */
     public function status(): JsonResponse
     {
-        $machines = Machine::where('is_active', true)
-            ->orderBy('machine_number')
-            ->get();
-
-        $data = $machines->map(function ($machine) {
-            // Ambil log terakhir untuk mesin ini
-            $latestLog = MachineLog::where('machine_id', $machine->id)
-                ->orderByDesc('logged_at')
-                ->first();
-
-            return [
-                'machine_id'     => $machine->id,
-                'machine_number' => $machine->machine_number,
-                'machine_status' => $latestLog?->machine_status,       // null jika belum ada log
-                'input_mode'     => $machine->input_mode,
-                'last_logged_at' => $latestLog?->logged_at,
-                'operator_name'  => $latestLog?->operator?->name,
-                'off_note'       => $latestLog?->off_note,
-            ];
-        });
-
-        return response()->json(['data' => $data]);
+        return response()->json([
+            'data' => $this->machineStatusService->getStatuses(),
+        ]);
     }
 
     /**
