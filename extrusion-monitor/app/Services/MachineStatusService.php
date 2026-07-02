@@ -39,13 +39,14 @@ class MachineStatusService
                 $latestLog = $latestLogs->get($machine->id);
 
                 return [
-                    'machine_id'     => $machine->id,
-                    'machine_number' => $machine->machine_number,
-                    'machine_status' => $latestLog?->machine_status,
-                    'input_mode'     => $machine->input_mode,
-                    'last_logged_at' => $latestLog?->logged_at,
-                    'operator_name'  => $latestLog?->operator?->name,
-                    'off_note'       => $latestLog?->off_note,
+                    'machine_id'         => $machine->id,
+                    'machine_number'     => $machine->machine_number,
+                    'machine_status'     => $latestLog?->machine_status,
+                    'input_mode'         => $machine->input_mode,
+                    'last_logged_at'     => $latestLog?->logged_at,
+                    'last_updated_human' => $latestLog?->logged_at?->diffForHumans(),
+                    'operator_name'      => $latestLog?->operator?->name,
+                    'off_note'           => $latestLog?->off_note,
                 ];
             });
     }

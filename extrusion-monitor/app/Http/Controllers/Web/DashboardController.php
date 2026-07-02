@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Web;
 
 use App\Services\MachineStatusService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Routing\Controller;
 use Illuminate\View\View;
 
@@ -13,6 +14,20 @@ class DashboardController extends Controller
     }
 
     public function index(): View
+    {
+        [$groups, $summary] = $this->buildDashboardData();
+
+        return view('dashboard.index', compact('groups', 'summary'));
+    }
+
+    public function statusJson(): JsonResponse
+    {
+        [$groups, $summary] = $this->buildDashboardData();
+
+        return response()->json(compact('groups', 'summary'));
+    }
+
+    private function buildDashboardData(): array
     {
         $groups = $this->machineStatusService->getGroupedStatuses();
 
@@ -25,6 +40,6 @@ class DashboardController extends Controller
             'total'   => $statuses->count(),
         ];
 
-        return view('dashboard.index', compact('groups', 'summary'));
+        return [$groups, $summary];
     }
 }

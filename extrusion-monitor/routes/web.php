@@ -29,6 +29,7 @@ Route::post('/logout', [AuthController::class, 'logout'])
 // TODO Sprint 11 Task 5: replace remaining closures with respective controllers
 Route::middleware(['auth', 'web.admin'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard/status', [DashboardController::class, 'statusJson'])->name('dashboard.status');
 
     // TODO: PreviewController
     Route::get('/preview', fn () => view('display.preview'))->name('preview');
