@@ -3,6 +3,7 @@
 use App\Http\Controllers\Web\AuthController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\DisplayController;
+use App\Http\Controllers\Web\SettingController;
 use Illuminate\Support\Facades\Route;
 
 // ── Root redirect ─────────────────────────────────────────────────────────────
@@ -40,11 +41,13 @@ Route::middleware(['auth', 'web.admin'])->group(function () {
     // TODO: ParameterController
     Route::get('/parameter', fn () => view('parameter.index'))->name('parameter');
 
-    // TODO: SettingController
+    // TODO: SettingController — heater/IoT sub-pages still pending
     Route::get('/settings',             fn () => view('setting.index'))   ->name('settings');
     Route::get('/settings/heater/{id}', fn () => view('setting.heater'))  ->name('settings.heater');
     Route::get('/settings/iot/{id}',    fn () => view('setting.iot'))     ->name('settings.iot');
-    Route::get('/settings/display',     fn () => view('setting.display')) ->name('settings.display');
+
+    Route::get('/settings/display', [SettingController::class, 'display'])->name('settings.display');
+    Route::post('/settings/display', [SettingController::class, 'updateDisplay'])->name('settings.display.update');
 
     // TODO: ProductController (Web)
     Route::get('/products',  fn () => view('product.index')) ->name('products');
