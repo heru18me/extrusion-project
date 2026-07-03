@@ -113,6 +113,10 @@ Route::prefix('v1')->group(function () {
         ->middleware('device.token')
         ->name('iot.store');
 
+    // ── DISPLAY (public wall monitor — token auth, no Sanctum) ───────────────
+    Route::get('display/status', [DisplaySettingsController::class, 'displayStatus'])
+        ->name('display.status');
+
     // ── SPRINT 4: Product, User ───────────────────────────────────────────────
     Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
 
