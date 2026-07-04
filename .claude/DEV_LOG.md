@@ -288,6 +288,26 @@ bur       = (width / effectiveSize) * 0.6368  // null if size <= 0
 
 ---
 
+### Session 7 — Sprint 11-12: Web Dashboard + Wall Display
+**Tanggal:** [isi tanggal hari ini]
+**Tool:** VS Code + Claude Code + Claude.ai
+**Status:** ✅ Selesai
+
+#### Tasks Completed:
+- Sprint 11: Web auth session-based, sidebar + dark mode, dashboard grid 62 mesin, Alpine polling 5 detik
+- Sprint 12: Public display endpoint, fullscreen wall display, display settings page, auto-slide + ticker banner
+
+#### Key Learnings:
+- Tailwind v4 dark mode WAJIB: @custom-variant dark (&:where(.dark, .dark *))
+- Collection::where() loose comparison — null == false, gunakan strict ===
+- Alpine.data() di script tag untuk komponen kompleks — bukan inline x-data
+- MachineStatusService di-extract agar API dan Web tidak duplikat query
+
+#### Tests:
+- 31 tests passing, 114 assertions, 0 regressions
+
+---
+
 ## 📦 Packages Used
 
 ### Flutter
@@ -357,6 +377,31 @@ if ($user->machineLogs()->exists()) {
 }
 ```
 
+### Alpine.js
+```javascript
+// ❌ SALAH — inline x-data untuk komponen kompleks
+<div x-data="{ 
+    escapeHtml(s) { return s.replace(/&/g, '&amp;') }
+}">
+
+// ✅ BENAR — gunakan Alpine.data() di <script> tag
+<script>
+document.addEventListener('alpine:init', () => {
+    Alpine.data('myComponent', () => ({
+        escapeHtml(s) { return s.replace(/&/g, '&amp;') }
+    }));
+});
+</script>
+<div x-data="myComponent">
+
+// Inline x-data HANYA aman untuk ekspresi sederhana:
+<div x-data="{ open: false }">
+```
+> Karakter &, <, >, backtick di dalam x-data attribute di-parse browser
+> sebagai HTML sebelum Alpine jalan — menyebabkan JS bocor ke halaman.
+> Selalu pakai Alpine.data() untuk komponen dengan methods kompleks.
+
+
 ### VS Code + Claude Code
 - `@filename` → reference file langsung di chat
 - `Cmd + Shift + .` → toggle hidden files di Finder
@@ -382,7 +427,9 @@ if ($user->machineLogs()->exists()) {
 | 9+ | UI Improvements OperatorHomeScreen | ✅ Done |
 | **10** | **Flutter Admin Screens** | **✅ Done** |
 | 10+ | Backend scope changes (customers, screw_name, position) | 🔄 Pending |
-| 11-14 | Web Dashboard | ⏳ Pending |
+| **11** | **Web Dashboard + Auth + Dashboard Grid** | **✅ Done** |
+| **12** | **Wall Display + Display Settings** | **✅ Done** |
+| 13-14 | Web Dashboard (History, Export, Setting, CRUD) | ⏳ Pending |
 | 15-16 | IoT Integration (A3 + B10) | ⏳ Pending |
 | 17 | Deploy BizNet GIO | ⏳ Pending |
 
@@ -427,6 +474,12 @@ if ($user->machineLogs()->exists()) {
 - [ ] HistoryScreen (nanti)
 - [ ] SettingScreen (nanti)
 - [ ] CustomerScreen (nanti)
+- [ ] Web Dashboard — login page
+- [ ] Web Dashboard — machine grid semua group
+- [ ] Web Dashboard — dark mode
+- [ ] Wall Display — fullscreen dengan auto-slide
+- [ ] Wall Display — ticker banner
+- [ ] Display Settings — URL management
 
 ---
 
