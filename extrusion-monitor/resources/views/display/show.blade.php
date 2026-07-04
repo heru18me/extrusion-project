@@ -12,95 +12,151 @@
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+
+    <style>
+        @keyframes ticker {
+            0%   { transform: translateX(100%); }
+            100% { transform: translateX(-100%); }
+        }
+        .ticker-track {
+            display: inline-block;
+            animation: ticker 60s linear infinite;
+        }
+        .ticker-bar:hover .ticker-track {
+            animation-play-state: paused;
+        }
+    </style>
+
+    <script>
+        document.addEventListener('alpine:init', () => {
+            Alpine.data('wallDisplay', () => ({
+                token: @js($token),
+                groupOrder: ['A', 'B', 'C', 'D'],
+                groups: {},
+                summary: { online: 0, offline: 0, no_data: 0, total: 0 },
+                clock: '',
+                loaded: false,
+                autoSlide: @js($settings->auto_slide),
+                intervalSeconds: @js($settings->interval_seconds),
+                activeGroup: 'A',
+                slideTimerId: null,
+                isFullscreen: false,
+                init() {
+                    this.updateClock();
+                    setInterval(() => this.updateClock(), 1000);
+                    this.poll();
+                    setInterval(() => this.poll(), 5000);
+                    this.startSlideTimer();
+                    document.addEventListener('fullscreenchange', () => {
+                        this.isFullscreen = document.fullscreenElement !== null;
+                    });
+                },
+                statusMeta(status) {
+                    if (status.machine_status === true) {
+                        return { label: 'ONLINE', accent: 'border-t-green-500', badge: 'bg-green-900/40 text-green-400' };
+                    }
+                    if (status.machine_status === false) {
+                        return { label: 'OFFLINE', accent: 'border-t-red-500', badge: 'bg-red-900/40 text-red-400' };
+                    }
+                    return { label: 'NO DATA', accent: 'border-t-gray-600', badge: 'bg-gray-800 text-gray-400' };
+                },
+                updateClock() {
+                    this.clock = new Date().toLocaleTimeString();
+                },
+                poll() {
+                    fetch(`/api/v1/display/status?token=${encodeURIComponent(this.token)}`, {
+                        headers: { 'Accept': 'application/json' }
+                    })
+                    .then(r => r.json())
+                    .then(data => {
+                        this.summary = data.data.summary;
+                        this.groups  = data.data.groups;
+                        this.loaded  = true;
+
+                        if (this.autoSlide && (this.groups[this.activeGroup] || []).length === 0) {
+                            const avail = this.nonEmptyGroups();
+                            if (avail.length > 0) this.activeGroup = avail[0];
+                        }
+                    })
+                    .catch(() => {});
+                },
+                nonEmptyGroups() {
+                    return this.groupOrder.filter(g => (this.groups[g] || []).length > 0);
+                },
+                displayedMachines() {
+                    if (this.autoSlide) {
+                        return this.groups[this.activeGroup] || [];
+                    }
+                    return this.groupOrder.flatMap(g => this.groups[g] || []);
+                },
+                startSlideTimer() {
+                    clearInterval(this.slideTimerId);
+                    if (!this.autoSlide) return;
+                    this.slideTimerId = setInterval(() => this.nextGroup(), this.intervalSeconds * 1000);
+                },
+                nextGroup() {
+                    const avail = this.nonEmptyGroups();
+                    if (avail.length === 0) return;
+                    const idx = (avail.indexOf(this.activeGroup) + 1) % avail.length;
+                    this.activeGroup = avail[idx];
+                },
+                jumpToGroup(g) {
+                    this.activeGroup = g;
+                    this.startSlideTimer();
+                },
+                toggleFullscreen() {
+                    if (!document.fullscreenElement) {
+                        document.documentElement.requestFullscreen();
+                    } else {
+                        document.exitFullscreen();
+                    }
+                },
+                escapeHtml(value) {
+                    return String(value ?? '').replace(/[&<>'"]/g, (c) => ({
+                        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+                    }[c]));
+                },
+                tickerText() {
+                    const s = this.summary;
+                    const summaryPart =
+                        `<span class="text-green-400 font-semibold">ONLINE</span>: ${s.online} | ` +
+                        `<span class="text-red-400 font-semibold">OFFLINE</span>: ${s.offline} | ` +
+                        `NO DATA: ${s.no_data} | TOTAL: ${s.total}`;
+
+                    const all = this.groupOrder.flatMap(g => this.groups[g] || []);
+                    const online = all.filter(m => m.machine_status === true);
+                    const offline = all.filter(m => m.machine_status === false);
+
+                    const parts = [summaryPart];
+
+                    if (online.length > 0) {
+                        parts.push(online.map(m =>
+                            `<span class="text-green-400 font-semibold">RUNNING</span>: ${this.escapeHtml(m.machine_number)} ` +
+                            `(${this.escapeHtml(m.operator_name || 'No operator')}, ${this.escapeHtml(m.last_updated_human || '—')})`
+                        ).join('   '));
+                    }
+
+                    if (offline.length > 0) {
+                        parts.push(offline.map(m =>
+                            `<span class="text-red-400 font-semibold">OFFLINE</span>: ${this.escapeHtml(m.machine_number)} — ` +
+                            `${this.escapeHtml(m.off_note || 'No reason given')}`
+                        ).join('   '));
+                    }
+
+                    if (online.length === 0 && offline.length === 0) {
+                        parts.push('All machines: no data recorded yet');
+                    }
+
+                    const full = parts.join(' ··· ');
+                    return `${full}     ${full}`;
+                }
+            }));
+        });
+    </script>
 </head>
 <body class="bg-gray-950 text-white font-sans antialiased h-screen overflow-hidden">
 
-    <div
-        x-data="{
-            token: @js($token),
-            groupOrder: ['A', 'B', 'C', 'D'],
-            groups: {},
-            summary: { online: 0, offline: 0, no_data: 0, total: 0 },
-            clock: '',
-            loaded: false,
-            autoSlide: @js($settings->auto_slide),
-            intervalSeconds: @js($settings->interval_seconds),
-            activeGroup: 'A',
-            slideTimerId: null,
-            isFullscreen: false,
-            statusMeta(status) {
-                if (status.machine_status === true) {
-                    return { label: 'ONLINE', accent: 'border-t-green-500', badge: 'bg-green-900/40 text-green-400' };
-                }
-                if (status.machine_status === false) {
-                    return { label: 'OFFLINE', accent: 'border-t-red-500', badge: 'bg-red-900/40 text-red-400' };
-                }
-                return { label: 'NO DATA', accent: 'border-t-gray-600', badge: 'bg-gray-800 text-gray-400' };
-            },
-            updateClock() {
-                this.clock = new Date().toLocaleTimeString();
-            },
-            poll() {
-                fetch(`/api/v1/display/status?token=${encodeURIComponent(this.token)}`, {
-                    headers: { 'Accept': 'application/json' }
-                })
-                .then(r => r.json())
-                .then(data => {
-                    this.summary = data.data.summary;
-                    this.groups  = data.data.groups;
-                    this.loaded  = true;
-
-                    if (this.autoSlide && (this.groups[this.activeGroup] || []).length === 0) {
-                        const avail = this.nonEmptyGroups();
-                        if (avail.length > 0) this.activeGroup = avail[0];
-                    }
-                })
-                .catch(() => {});
-            },
-            nonEmptyGroups() {
-                return this.groupOrder.filter(g => (this.groups[g] || []).length > 0);
-            },
-            displayedMachines() {
-                if (this.autoSlide) {
-                    return this.groups[this.activeGroup] || [];
-                }
-                return this.groupOrder.flatMap(g => this.groups[g] || []);
-            },
-            startSlideTimer() {
-                clearInterval(this.slideTimerId);
-                if (!this.autoSlide) return;
-                this.slideTimerId = setInterval(() => this.nextGroup(), this.intervalSeconds * 1000);
-            },
-            nextGroup() {
-                const avail = this.nonEmptyGroups();
-                if (avail.length === 0) return;
-                const idx = (avail.indexOf(this.activeGroup) + 1) % avail.length;
-                this.activeGroup = avail[idx];
-            },
-            jumpToGroup(g) {
-                this.activeGroup = g;
-                this.startSlideTimer();
-            },
-            toggleFullscreen() {
-                if (!document.fullscreenElement) {
-                    document.documentElement.requestFullscreen();
-                } else {
-                    document.exitFullscreen();
-                }
-            }
-        }"
-        x-init="
-            updateClock();
-            setInterval(() => updateClock(), 1000);
-            poll();
-            setInterval(() => poll(), 5000);
-            startSlideTimer();
-            document.addEventListener('fullscreenchange', () => {
-                isFullscreen = document.fullscreenElement !== null;
-            });
-        "
-        class="flex flex-col h-screen"
-    >
+    <div x-data="wallDisplay" class="flex flex-col h-screen">
 
         {{-- ── Header ─────────────────────────────────────────────────────────── --}}
         <header class="flex-shrink-0 h-12 flex items-center justify-between px-4
@@ -225,6 +281,11 @@
                 </template>
             </div>
         </main>
+
+        {{-- ── Ticker banner ──────────────────────────────────────────────────── --}}
+        <footer class="ticker-bar flex-shrink-0 h-9 overflow-hidden bg-gray-900 border-t border-gray-800 flex items-center">
+            <div class="ticker-track whitespace-nowrap px-4 text-xs text-gray-300" x-html="tickerText()"></div>
+        </footer>
 
     </div>
 
