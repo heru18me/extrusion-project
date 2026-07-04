@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Web\AuthController;
+use App\Http\Controllers\Web\CustomerController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\DisplayController;
 use App\Http\Controllers\Web\HistoryController;
@@ -54,8 +55,13 @@ Route::middleware(['auth', 'web.admin'])->group(function () {
     // TODO: ProductController (Web)
     Route::get('/products',  fn () => view('product.index')) ->name('products');
 
-    // TODO: CustomerController (Web)
-    Route::get('/customers', fn () => view('customer.index'))->name('customers');
+    // NOTE: store/update/toggle use singular 'customer.*' names — 'customers.*' is
+    // already taken by routes/api.php (api group loads after web, so it would win
+    // the name and route() would generate api/v1/... URLs instead of these).
+    Route::get('/customers', [CustomerController::class, 'index'])->name('customers');
+    Route::post('/customers', [CustomerController::class, 'store'])->name('customer.store');
+    Route::put('/customers/{customer}', [CustomerController::class, 'update'])->name('customer.update');
+    Route::patch('/customers/{customer}/toggle', [CustomerController::class, 'toggle'])->name('customer.toggle');
 
     // TODO: UserController (Web)
     Route::get('/users',     fn () => view('user.index'))    ->name('users');
