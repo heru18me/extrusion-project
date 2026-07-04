@@ -5,6 +5,7 @@ use App\Http\Controllers\Web\CustomerController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\DisplayController;
 use App\Http\Controllers\Web\HistoryController;
+use App\Http\Controllers\Web\ProductController;
 use App\Http\Controllers\Web\SettingController;
 use Illuminate\Support\Facades\Route;
 
@@ -52,8 +53,13 @@ Route::middleware(['auth', 'web.admin'])->group(function () {
     Route::get('/settings/display', [SettingController::class, 'display'])->name('settings.display');
     Route::post('/settings/display', [SettingController::class, 'updateDisplay'])->name('settings.display.update');
 
-    // TODO: ProductController (Web)
-    Route::get('/products',  fn () => view('product.index')) ->name('products');
+    // NOTE: store/update/toggle use singular 'product.*' names — 'products.*' is
+    // already taken by routes/api.php (api group loads after web, so it would win
+    // the name and route() would generate api/v1/... URLs instead of these).
+    Route::get('/products', [ProductController::class, 'index'])->name('products');
+    Route::post('/products', [ProductController::class, 'store'])->name('product.store');
+    Route::put('/products/{product}', [ProductController::class, 'update'])->name('product.update');
+    Route::patch('/products/{product}/toggle', [ProductController::class, 'toggle'])->name('product.toggle');
 
     // NOTE: store/update/toggle use singular 'customer.*' names — 'customers.*' is
     // already taken by routes/api.php (api group loads after web, so it would win
