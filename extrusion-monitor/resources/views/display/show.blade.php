@@ -147,7 +147,7 @@
                         parts.push('All machines: no data recorded yet');
                     }
 
-                    const full = parts.join('<span class="text-primary-300"> ··· </span>');
+                    const full = parts.join('<span style="color:#90caf9"> ··· </span>');
                     return `${full}     ${full}`;
                 }
             }));
