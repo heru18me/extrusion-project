@@ -56,6 +56,8 @@ Route::middleware(['auth', 'web.admin'])->group(function () {
     Route::post('/settings/{machine}/heater', [SettingController::class, 'storeHeater'])->name('setting.heater.store');
     Route::patch('/settings/{heaterConfig}/heater/toggle', [SettingController::class, 'toggleHeater'])->name('setting.heater.toggle');
     Route::get('/settings/{machine}/iot', [SettingController::class, 'iot'])->name('setting.iot');
+    Route::post('/settings/{machine}/iot', [SettingController::class, 'storeToken'])->name('setting.iot.store');
+    Route::patch('/settings/{deviceToken}/iot/revoke', [SettingController::class, 'revokeToken'])->name('setting.iot.revoke');
 
     Route::get('/settings/display', [SettingController::class, 'display'])->name('settings.display');
     Route::post('/settings/display', [SettingController::class, 'updateDisplay'])->name('settings.display.update');

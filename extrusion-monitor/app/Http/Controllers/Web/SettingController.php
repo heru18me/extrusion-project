@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Models\DeviceToken;
 use App\Models\DisplaySetting;
 use App\Models\HeaterConfig;
 use App\Models\Machine;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -98,7 +100,38 @@ class SettingController extends Controller
 
     public function iot(Machine $machine): View
     {
+        $machine->load(['deviceTokens' => function ($query) {
+            $query->orderBy('created_at', 'desc');
+        }]);
+
         return view('setting.iot', compact('machine'));
+    }
+
+    public function storeToken(Request $request, Machine $machine): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:100',
+        ]);
+
+        $plainToken = Str::random(40);
+
+        $machine->deviceTokens()->create([
+            'name'      => $validated['name'],
+            'token'     => DeviceToken::hashToken($plainToken),
+            'is_active' => true,
+        ]);
+
+        return redirect()->back()
+            ->with('success', 'Token generated.')
+            ->with('plain_token', $plainToken);
+    }
+
+    public function revokeToken(DeviceToken $deviceToken): RedirectResponse
+    {
+        $deviceToken->is_active = false;
+        $deviceToken->save();
+
+        return redirect()->back()->with('success', 'Token revoked.');
     }
 
     public function display(): View
