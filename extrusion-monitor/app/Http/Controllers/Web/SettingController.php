@@ -3,16 +3,72 @@
 namespace App\Http\Controllers\Web;
 
 use App\Models\DisplaySetting;
+use App\Models\Machine;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class SettingController extends Controller
 {
     public function index(): View
     {
-        return view('setting.index');
+        $machines = Machine::orderBy('machine_number')->paginate(20);
+
+        return view('setting.index', compact('machines'));
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'machine_number' => 'required|string|max:20|unique:machines,machine_number',
+            'max_rpm'        => 'required|numeric|min:0',
+            'max_line_speed' => 'required|numeric|min:0',
+            'max_blower_hz'  => 'required|numeric|min:0',
+            'die_head_size'  => 'required|numeric|min:0',
+            'input_mode'     => 'required|in:manual,iot',
+        ]);
+
+        Machine::create($validated);
+
+        return redirect()->back()->with('success', 'Machine added successfully.');
+    }
+
+    public function update(Request $request, Machine $machine): RedirectResponse
+    {
+        $validated = $request->validate([
+            'machine_number' => ['required', 'string', 'max:20', Rule::unique('machines', 'machine_number')->ignore($machine->id)],
+            'max_rpm'        => 'required|numeric|min:0',
+            'max_line_speed' => 'required|numeric|min:0',
+            'max_blower_hz'  => 'required|numeric|min:0',
+            'die_head_size'  => 'required|numeric|min:0',
+            'input_mode'     => 'required|in:manual,iot',
+        ]);
+
+        $machine->update($validated);
+
+        return redirect()->back()->with('success', 'Machine updated successfully.');
+    }
+
+    public function toggle(Machine $machine): RedirectResponse
+    {
+        $machine->is_active = !$machine->is_active;
+        $machine->save();
+
+        $message = $machine->is_active ? 'Machine activated.' : 'Machine deactivated.';
+
+        return redirect()->back()->with('success', $message);
+    }
+
+    public function heater(Machine $machine): View
+    {
+        return view('setting.heater', compact('machine'));
+    }
+
+    public function iot(Machine $machine): View
+    {
+        return view('setting.iot', compact('machine'));
     }
 
     public function display(): View

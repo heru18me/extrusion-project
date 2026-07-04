@@ -45,10 +45,15 @@ Route::middleware(['auth', 'web.admin'])->group(function () {
     // TODO: ParameterController
     Route::get('/parameter', fn () => view('parameter.index'))->name('parameter');
 
-    // TODO: SettingController — heater/IoT sub-pages still pending
-    Route::get('/settings',             fn () => view('setting.index'))   ->name('settings');
-    Route::get('/settings/heater/{id}', fn () => view('setting.heater'))  ->name('settings.heater');
-    Route::get('/settings/iot/{id}',    fn () => view('setting.iot'))     ->name('settings.iot');
+    // NOTE: store/update/toggle use singular 'setting.*' names — 'settings.*' is
+    // already taken by routes/api.php (api group loads after web, so it would win
+    // the name and route() would generate api/v1/... URLs instead of these).
+    Route::get('/settings', [SettingController::class, 'index'])->name('settings');
+    Route::post('/settings', [SettingController::class, 'store'])->name('setting.store');
+    Route::put('/settings/{machine}', [SettingController::class, 'update'])->name('setting.update');
+    Route::patch('/settings/{machine}/toggle', [SettingController::class, 'toggle'])->name('setting.toggle');
+    Route::get('/settings/{machine}/heater', [SettingController::class, 'heater'])->name('setting.heater');
+    Route::get('/settings/{machine}/iot', [SettingController::class, 'iot'])->name('setting.iot');
 
     Route::get('/settings/display', [SettingController::class, 'display'])->name('settings.display');
     Route::post('/settings/display', [SettingController::class, 'updateDisplay'])->name('settings.display.update');
