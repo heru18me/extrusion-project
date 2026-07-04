@@ -125,4 +125,19 @@ class MachineLog extends Model
     {
         return $query->where('shift', $shift);
     }
+
+    /**
+     * Scope: filter gabungan untuk halaman History (machine_id, customer_id,
+     * date_from/to berdasarkan logged_at, shift), dengan eager loading relasi.
+     */
+    public function scopeFiltered($query, array $filters)
+    {
+        return $query
+            ->with(['machine', 'operator', 'customer', 'product'])
+            ->when($filters['machine_id'] ?? null, fn ($q, $machineId) => $q->where('machine_id', $machineId))
+            ->when($filters['customer_id'] ?? null, fn ($q, $customerId) => $q->where('customer_id', $customerId))
+            ->when($filters['date_from'] ?? null, fn ($q, $dateFrom) => $q->whereDate('logged_at', '>=', $dateFrom))
+            ->when($filters['date_to'] ?? null, fn ($q, $dateTo) => $q->whereDate('logged_at', '<=', $dateTo))
+            ->when($filters['shift'] ?? null, fn ($q, $shift) => $q->where('shift', $shift));
+    }
 }

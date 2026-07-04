@@ -3,6 +3,7 @@
 use App\Http\Controllers\Web\AuthController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\DisplayController;
+use App\Http\Controllers\Web\HistoryController;
 use App\Http\Controllers\Web\SettingController;
 use Illuminate\Support\Facades\Route;
 
@@ -35,8 +36,7 @@ Route::middleware(['auth', 'web.admin'])->group(function () {
     // TODO: PreviewController
     Route::get('/preview', fn () => view('display.preview'))->name('preview');
 
-    // TODO: HistoryController
-    Route::get('/history', fn () => view('history.index'))->name('history');
+    Route::get('/history', [HistoryController::class, 'index'])->name('history');
 
     // TODO: ParameterController
     Route::get('/parameter', fn () => view('parameter.index'))->name('parameter');
