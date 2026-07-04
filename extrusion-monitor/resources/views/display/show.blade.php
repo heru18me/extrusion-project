@@ -147,7 +147,7 @@
                         parts.push('All machines: no data recorded yet');
                     }
 
-                    const full = parts.join(' ··· ');
+                    const full = parts.join('<span class="text-primary-300"> ··· </span>');
                     return `${full}     ${full}`;
                 }
             }));
@@ -283,8 +283,11 @@
         </main>
 
         {{-- ── Ticker banner ──────────────────────────────────────────────────── --}}
-        <footer class="ticker-bar flex-shrink-0 h-9 overflow-hidden bg-gray-900 border-t border-gray-800 flex items-center">
-            <div class="ticker-track whitespace-nowrap px-4 text-xs text-gray-300" x-html="tickerText()"></div>
+        <footer
+            class="ticker-bar flex-shrink-0 h-12 overflow-hidden flex items-center"
+            style="background: linear-gradient(90deg, #0d47a1 0%, #1565c0 50%, #0d47a1 100%); box-shadow: 0 -2px 12px rgba(21, 101, 192, 0.4);"
+        >
+            <div class="ticker-track whitespace-nowrap px-4 text-sm text-gray-300 font-medium" x-html="tickerText()"></div>
         </footer>
 
     </div>
