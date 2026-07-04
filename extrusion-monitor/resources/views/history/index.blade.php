@@ -4,6 +4,17 @@
 
 @section('content')
 
+    @if ($errors->any())
+        <div class="mb-4 rounded-md border border-red-200 dark:border-red-800
+                    bg-red-50 dark:bg-red-900/30 px-4 py-3 text-sm text-red-700 dark:text-red-400">
+            <ul class="list-disc list-inside space-y-0.5">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
     {{-- ── Filter panel ────────────────────────────────────────────────────────── --}}
     <div
         x-data="{ dateFrom: '{{ $filters['date_from'] }}' }"
@@ -112,6 +123,33 @@
                 >
                     Reset
                 </a>
+
+                <span class="flex-1"></span>
+
+                @if (request()->filled('date_from') && request()->filled('date_to'))
+                    <a
+                        href="{{ route('history.export.pdf', request()->query()) }}"
+                        class="inline-flex items-center px-3 py-1.5 rounded-md text-xs font-medium
+                               border border-gray-300 dark:border-gray-600
+                               text-gray-700 dark:text-gray-300
+                               hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                    >
+                        Export PDF
+                    </a>
+                    <a
+                        href="{{ route('history.export.excel', request()->query()) }}"
+                        class="inline-flex items-center px-3 py-1.5 rounded-md text-xs font-medium
+                               border border-gray-300 dark:border-gray-600
+                               text-gray-700 dark:text-gray-300
+                               hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                    >
+                        Export Excel
+                    </a>
+                @else
+                    <span class="text-xs text-amber-600 dark:text-amber-400">
+                        Select a date range to export
+                    </span>
+                @endif
             </div>
 
         </form>

@@ -37,6 +37,8 @@ Route::middleware(['auth', 'web.admin'])->group(function () {
     Route::get('/preview', fn () => view('display.preview'))->name('preview');
 
     Route::get('/history', [HistoryController::class, 'index'])->name('history');
+    Route::get('/history/export/pdf', [HistoryController::class, 'exportPdf'])->name('history.export.pdf');
+    Route::get('/history/export/excel', [HistoryController::class, 'exportExcel'])->name('history.export.excel');
 
     // TODO: ParameterController
     Route::get('/parameter', fn () => view('parameter.index'))->name('parameter');
