@@ -18,10 +18,16 @@
     <div
         x-data="{
             token: @js($token),
+            groupOrder: ['A', 'B', 'C', 'D'],
             groups: {},
             summary: { online: 0, offline: 0, no_data: 0, total: 0 },
             clock: '',
             loaded: false,
+            autoSlide: @js($settings->auto_slide),
+            intervalSeconds: @js($settings->interval_seconds),
+            activeGroup: 'A',
+            slideTimerId: null,
+            isFullscreen: false,
             statusMeta(status) {
                 if (status.machine_status === true) {
                     return { label: 'ONLINE', accent: 'border-t-green-500', badge: 'bg-green-900/40 text-green-400' };
@@ -43,8 +49,44 @@
                     this.summary = data.data.summary;
                     this.groups  = data.data.groups;
                     this.loaded  = true;
+
+                    if (this.autoSlide && (this.groups[this.activeGroup] || []).length === 0) {
+                        const avail = this.nonEmptyGroups();
+                        if (avail.length > 0) this.activeGroup = avail[0];
+                    }
                 })
                 .catch(() => {});
+            },
+            nonEmptyGroups() {
+                return this.groupOrder.filter(g => (this.groups[g] || []).length > 0);
+            },
+            displayedMachines() {
+                if (this.autoSlide) {
+                    return this.groups[this.activeGroup] || [];
+                }
+                return this.groupOrder.flatMap(g => this.groups[g] || []);
+            },
+            startSlideTimer() {
+                clearInterval(this.slideTimerId);
+                if (!this.autoSlide) return;
+                this.slideTimerId = setInterval(() => this.nextGroup(), this.intervalSeconds * 1000);
+            },
+            nextGroup() {
+                const avail = this.nonEmptyGroups();
+                if (avail.length === 0) return;
+                const idx = (avail.indexOf(this.activeGroup) + 1) % avail.length;
+                this.activeGroup = avail[idx];
+            },
+            jumpToGroup(g) {
+                this.activeGroup = g;
+                this.startSlideTimer();
+            },
+            toggleFullscreen() {
+                if (!document.fullscreenElement) {
+                    document.documentElement.requestFullscreen();
+                } else {
+                    document.exitFullscreen();
+                }
             }
         }"
         x-init="
@@ -52,6 +94,10 @@
             setInterval(() => updateClock(), 1000);
             poll();
             setInterval(() => poll(), 5000);
+            startSlideTimer();
+            document.addEventListener('fullscreenchange', () => {
+                isFullscreen = document.fullscreenElement !== null;
+            });
         "
         class="flex flex-col h-screen"
     >
@@ -81,6 +127,23 @@
                     <span class="text-gray-400">No data</span>
                     <span class="font-semibold text-gray-100 tabular-nums" x-text="summary.no_data"></span>
                 </span>
+
+                <button
+                    type="button"
+                    @click="toggleFullscreen()"
+                    class="flex items-center gap-1.5 px-2 py-1 rounded bg-gray-800 hover:bg-gray-700
+                           text-gray-200 font-medium"
+                >
+                    <svg x-show="!isFullscreen" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"
+                         stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 9V5a1 1 0 0 1 1-1h4M20 9V5a1 1 0 0 0-1-1h-4M4 15v4a1 1 0 0 0 1 1h4M20 15v4a1 1 0 0 1-1 1h-4" />
+                    </svg>
+                    <svg x-show="isFullscreen" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"
+                         stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 4v4a1 1 0 0 1-1 1H4M15 4v4a1 1 0 0 0 1 1h4M9 20v-4a1 1 0 0 0-1-1H4M15 20v-4a1 1 0 0 1 1-1h4" />
+                    </svg>
+                    <span x-text="isFullscreen ? 'Exit fullscreen' : 'Fullscreen'"></span>
+                </button>
             </div>
         </header>
 
@@ -91,56 +154,75 @@
                 Loading machine data...
             </p>
 
+            <template x-if="loaded && autoSlide">
+                <div class="flex items-center justify-center gap-2 mb-3">
+                    <template x-for="g in groupOrder" :key="g">
+                        <button
+                            type="button"
+                            @click="jumpToGroup(g)"
+                            class="px-3 py-1 rounded-full text-xs font-semibold"
+                            :class="activeGroup === g
+                                ? 'bg-primary-600 text-white'
+                                : 'bg-gray-800 text-gray-400 hover:bg-gray-700'"
+                        >
+                            <span x-text="g"></span>
+                        </button>
+                    </template>
+                </div>
+            </template>
+
+            <p x-show="loaded && autoSlide" class="text-center text-4xl font-bold text-gray-100 mb-4">
+                Group <span x-text="activeGroup"></span>
+            </p>
+
             <div
                 x-show="loaded"
                 class="grid gap-3"
                 style="grid-template-columns: repeat({{ $settings->columns }}, minmax(0, 1fr));"
             >
-                @foreach (['A', 'B', 'C', 'D'] as $letter)
-                    <template x-for="status in (groups['{{ $letter }}'] || [])" :key="status.machine_id">
-                        <div
-                            class="relative flex flex-col gap-2 rounded-lg border border-gray-800 border-t-4
-                                   bg-gray-900 p-4"
-                            :class="statusMeta(status).accent"
-                        >
-                            <div class="flex items-start justify-between gap-2">
-                                <p class="text-3xl font-bold leading-none text-gray-50" x-text="status.machine_number"></p>
-
-                                <span
-                                    x-show="status.input_mode === 'iot'"
-                                    class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold
-                                           bg-primary-900/40 text-primary-300"
-                                >
-                                    IoT
-                                </span>
-                            </div>
+                <template x-for="status in displayedMachines()" :key="status.machine_id">
+                    <div
+                        class="relative flex flex-col gap-2 rounded-lg border border-gray-800 border-t-4
+                               bg-gray-900 p-4"
+                        :class="statusMeta(status).accent"
+                    >
+                        <div class="flex items-start justify-between gap-2">
+                            <p class="text-3xl font-bold leading-none text-gray-50" x-text="status.machine_number"></p>
 
                             <span
-                                class="inline-flex w-fit items-center px-2 py-0.5 rounded-full text-xs font-semibold"
-                                :class="statusMeta(status).badge"
-                                x-text="statusMeta(status).label"
-                            ></span>
-
-                            <div class="text-xs text-gray-400 space-y-0.5 mt-1">
-                                <p>
-                                    <span class="font-medium text-gray-300">Operator</span>:
-                                    <span x-text="status.operator_name || '—'"></span>
-                                </p>
-                                <p>
-                                    <span class="font-medium text-gray-300">Last updated</span>:
-                                    <span x-text="status.last_updated_human || '—'"></span>
-                                </p>
-                            </div>
-
-                            <p
-                                x-show="status.machine_status === false && status.off_note"
-                                class="text-xs text-red-400 border-t border-gray-800 pt-2 mt-1"
+                                x-show="status.input_mode === 'iot'"
+                                class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold
+                                       bg-primary-900/40 text-primary-300"
                             >
-                                <span class="font-semibold">Downtime note</span>: <span x-text="status.off_note"></span>
+                                IoT
+                            </span>
+                        </div>
+
+                        <span
+                            class="inline-flex w-fit items-center px-2 py-0.5 rounded-full text-xs font-semibold"
+                            :class="statusMeta(status).badge"
+                            x-text="statusMeta(status).label"
+                        ></span>
+
+                        <div class="text-xs text-gray-400 space-y-0.5 mt-1">
+                            <p>
+                                <span class="font-medium text-gray-300">Operator</span>:
+                                <span x-text="status.operator_name || '—'"></span>
+                            </p>
+                            <p>
+                                <span class="font-medium text-gray-300">Last updated</span>:
+                                <span x-text="status.last_updated_human || '—'"></span>
                             </p>
                         </div>
-                    </template>
-                @endforeach
+
+                        <p
+                            x-show="status.machine_status === false && status.off_note"
+                            class="text-xs text-red-400 border-t border-gray-800 pt-2 mt-1"
+                        >
+                            <span class="font-semibold">Downtime note</span>: <span x-text="status.off_note"></span>
+                        </p>
+                    </div>
+                </template>
             </div>
         </main>
 
