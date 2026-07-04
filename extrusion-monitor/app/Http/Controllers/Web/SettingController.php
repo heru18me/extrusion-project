@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Web;
 
 use App\Models\DisplaySetting;
+use App\Models\HeaterConfig;
 use App\Models\Machine;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -63,7 +64,36 @@ class SettingController extends Controller
 
     public function heater(Machine $machine): View
     {
-        return view('setting.heater', compact('machine'));
+        $machine->load(['heaterConfigs' => function ($query) {
+            $query->orderBy('screw_name')->orderBy('order_position');
+        }]);
+
+        $heaterGroups = $machine->heaterConfigs->groupBy('screw_name');
+
+        return view('setting.heater', compact('machine', 'heaterGroups'));
+    }
+
+    public function storeHeater(Request $request, Machine $machine): RedirectResponse
+    {
+        $validated = $request->validate([
+            'screw_name'     => 'nullable|string|max:50',
+            'zone_name'      => 'required|string|max:20',
+            'order_position' => 'required|integer|min:1',
+        ]);
+
+        $machine->heaterConfigs()->create($validated);
+
+        return redirect()->back()->with('success', 'Heater zone added.');
+    }
+
+    public function toggleHeater(HeaterConfig $heaterConfig): RedirectResponse
+    {
+        $heaterConfig->is_active = !$heaterConfig->is_active;
+        $heaterConfig->save();
+
+        $message = $heaterConfig->is_active ? 'Zone activated.' : 'Zone deactivated.';
+
+        return redirect()->back()->with('success', $message);
     }
 
     public function iot(Machine $machine): View
