@@ -308,6 +308,23 @@ bur       = (width / effectiveSize) * 0.6368  // null if size <= 0
 
 ---
 
+### Session 8 — Sprint 13: Web History + Export
+**Tanggal:** 4 July 2026
+**Tool:** VS Code + Claude Code + Claude.ai
+**Status:** ✅ Selesai
+
+#### Tasks Completed:
+- History page dengan filter panel (machine, customer, shift, date range)
+- Default 7 hari terakhir, server-side pagination 50 records
+- scopeFiltered() di MachineLog model — reusable filter query
+- Export PDF + Excel direct download, validasi max 31 hari
+- 12 new tests (HistoryTest + HistoryExportTest)
+
+#### Tests:
+- 43 tests passing, 143 assertions, 0 regressions
+
+---
+
 ## 📦 Packages Used
 
 ### Flutter
@@ -429,7 +446,8 @@ document.addEventListener('alpine:init', () => {
 | 10+ | Backend scope changes (customers, screw_name, position) | 🔄 Pending |
 | **11** | **Web Dashboard + Auth + Dashboard Grid** | **✅ Done** |
 | **12** | **Wall Display + Display Settings** | **✅ Done** |
-| 13-14 | Web Dashboard (History, Export, Setting, CRUD) | ⏳ Pending |
+| **13** | **Web History + Export** | **✅ Done** |
+| 14 | Web Dashboard (Setting, Product, Customer, User) | ⏳ Pending |
 | 15-16 | IoT Integration (A3 + B10) | ⏳ Pending |
 | 17 | Deploy BizNet GIO | ⏳ Pending |
 
@@ -457,6 +475,8 @@ document.addEventListener('alpine:init', () => {
 3. **IoT Integration** — ESP32 auto-fill via iotSensorProvider
 4. **Offline Queue** — Hive local storage + auto-retry
 5. **About Page** — info developer + universitas
+6. **Web Dashboard** — history + filter + export PDF/Excel
+7. **Wall Display** — fullscreen, auto-slide, ticker banner, public token
 
 ### Screenshot yang Perlu Diambil untuk BAB 4:
 - [ ] Splash screen
@@ -474,12 +494,14 @@ document.addEventListener('alpine:init', () => {
 - [ ] HistoryScreen (nanti)
 - [ ] SettingScreen (nanti)
 - [ ] CustomerScreen (nanti)
-- [ ] Web Dashboard — login page
-- [ ] Web Dashboard — machine grid semua group
-- [ ] Web Dashboard — dark mode
-- [ ] Wall Display — fullscreen dengan auto-slide
-- [ ] Wall Display — ticker banner
-- [ ] Display Settings — URL management
+- [x] Web Dashboard — login page
+- [x] Web Dashboard — machine grid semua group
+- [x] Web Dashboard — dark mode
+- [x] Web Dashboard — history page dengan data
+- [x] Web Dashboard — export PDF/Excel
+- [x] Wall Display — fullscreen dengan auto-slide
+- [x] Wall Display — ticker banner
+- [x] Display Settings — URL management
 
 ---
 
