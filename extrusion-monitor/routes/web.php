@@ -7,6 +7,7 @@ use App\Http\Controllers\Web\DisplayController;
 use App\Http\Controllers\Web\HistoryController;
 use App\Http\Controllers\Web\ProductController;
 use App\Http\Controllers\Web\SettingController;
+use App\Http\Controllers\Web\UserController;
 use Illuminate\Support\Facades\Route;
 
 // ── Root redirect ─────────────────────────────────────────────────────────────
@@ -78,6 +79,13 @@ Route::middleware(['auth', 'web.admin'])->group(function () {
     Route::put('/customers/{customer}', [CustomerController::class, 'update'])->name('customer.update');
     Route::patch('/customers/{customer}/toggle', [CustomerController::class, 'toggle'])->name('customer.toggle');
 
-    // TODO: UserController (Web)
-    Route::get('/users',     fn () => view('user.index'))    ->name('users');
+    // NOTE: store/update/toggle/destroy use singular 'user.*' names — 'users.*' is
+    // already taken by routes/api.php (api group loads after web, so it would win
+    // the name and route() would generate api/v1/... URLs instead of these).
+    Route::get('/users', [UserController::class, 'index'])->name('users');
+    Route::post('/users', [UserController::class, 'store'])->name('user.store');
+    Route::put('/users/{user}', [UserController::class, 'update'])->name('user.update');
+    Route::patch('/users/{user}/toggle', [UserController::class, 'toggle'])->name('user.toggle');
+    Route::post('/users/{user}/reset-password', [UserController::class, 'resetPassword'])->name('user.reset-password');
+    Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('user.destroy');
 });
