@@ -3,12 +3,13 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Iot\StoreIotReadingRequest;
+use App\Models\IotSensorReading;
+use App\Models\Machine;
 use Illuminate\Http\JsonResponse;
 
 /**
  * IotController — Endpoint untuk ESP32 dan Flutter (mode IoT).
- *
- * Stub ini akan diimplementasikan di Sprint 15.
  *
  * Endpoints:
  *   POST /api/v1/iot/readings/{machine_id}         [device.token] → ESP32 kirim sensor
@@ -20,18 +21,18 @@ class IotController extends Controller
      * POST /api/v1/iot/readings/{machine_id}
      * [middleware: device.token]
      *
-     * ESP32 kirim data sensor (upsert ke iot_sensor_readings).
-     * Implementasi lengkap di Sprint 15.
+     * ESP32 kirim data sensor (upsert ke iot_sensor_readings — satu baris per mesin).
      */
-    public function store(int $machine_id): JsonResponse
+    public function store(int $machine_id, StoreIotReadingRequest $request): JsonResponse
     {
-        // TODO: Sprint 15 — implementasi lengkap
-        // 1. Validasi dengan StoreIotReadingRequest
-        // 2. Upsert ke iot_sensor_readings (INSERT ... ON DUPLICATE KEY UPDATE)
-        // 3. Return { message: "Sensor data saved." }
+        IotSensorReading::updateOrCreate(
+            ['machine_id' => $machine_id],
+            $request->validated()
+        );
+
         return response()->json([
-            'message' => 'IoT endpoint not yet implemented. Coming in Sprint 15.',
-        ], 501);
+            'message' => 'Sensor data saved successfully.',
+        ]);
     }
 
     /**
@@ -39,15 +40,27 @@ class IotController extends Controller
      * [middleware: auth:sanctum, role:admin,operator]
      *
      * Flutter ambil data terbaru dari ESP32 untuk auto-fill form.
-     * Implementasi lengkap di Sprint 15.
      */
     public function latest(int $machine_id): JsonResponse
     {
-        // TODO: Sprint 15 — implementasi lengkap
-        // 1. Cari iot_sensor_readings by machine_id
-        // 2. Return data atau 404 jika belum ada
+        $reading = IotSensorReading::with('machine')->where('machine_id', $machine_id)->first();
+
+        if (!$reading) {
+            return response()->json([
+                'message' => 'No sensor data available for this machine.',
+            ], 404);
+        }
+
         return response()->json([
-            'message' => 'IoT endpoint not yet implemented. Coming in Sprint 15.',
-        ], 501);
+            'data' => [
+                'machine_id'     => $reading->machine_id,
+                'machine_number' => $reading->machine->machine_number,
+                'rpm'            => $reading->rpm,
+                'line_speed'     => $reading->line_speed,
+                'blower_hz'      => $reading->blower_hz,
+                'heater_data'    => $reading->heater_data,
+                'recorded_at'    => $reading->recorded_at,
+            ],
+        ]);
     }
 }
