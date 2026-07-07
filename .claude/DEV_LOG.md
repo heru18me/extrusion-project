@@ -363,7 +363,7 @@ bur       = (width / effectiveSize) * 0.6368  // null if size <= 0
 ### Session 10 — Sprint 15: IoT Integration (A3 + B10)
 **Tanggal:** 7–8 July 2026
 **Tool:** VS Code + Claude Code
-**Status:** 🔄 In Progress
+**Status:** ✅ Selesai
 
 #### Tasks Completed:
 - T1: IotController — `store()` (ESP32 upsert satu baris per mesin) + `latest()` (Flutter/Web auto-fill), StoreIotReadingRequest validation
@@ -372,7 +372,7 @@ bur       = (width / effectiveSize) * 0.6368  // null if size <= 0
 
 #### ESP32 Simulation (cURL Reference):
 > ESP32 hardware belum tersedia — endpoint IoT diverifikasi via simulasi cURL memakai device token
-> asli yang di-generate lewat `php artisan tinker` untuk mesin A3, bukan mock/stub.
+> asli yang di-generate lewat `php artisan tinker` untuk mesin A3 dan B10, bukan mock/stub.
 
 ```bash
 # 1. Generate device token via tinker (plain token hanya tampil sekali, disimpan sebagai SHA256 hash)
@@ -425,9 +425,69 @@ App\Models\DeviceToken::where('machine_id', 1)->where('name', 'ESP32 A3 Test')->
 "
 ```
 
+#### ESP32 Simulation — Machine B10 (Task 4/4):
+> Simulasi kedua dijalankan untuk mesin B10 (machine_id 28) memakai device token asli baru
+> untuk membuktikan endpoint IoT bekerja generik untuk mesin manapun, bukan hanya A3.
+
+```bash
+# 1. Generate device token B10 via tinker (hapus token lama dulu jika ada)
+php artisan tinker --execute="
+\$machine = App\Models\Machine::where('machine_number', 'B10')->firstOrFail();
+App\Models\DeviceToken::where('machine_id', \$machine->id)->delete();
+\$plain = Illuminate\Support\Str::random(40);
+App\Models\DeviceToken::create([
+    'machine_id' => \$machine->id,
+    'name' => 'ESP32 B10 Test',
+    'token' => App\Models\DeviceToken::hashToken(\$plain),
+    'is_active' => true,
+    'created_at' => now(),
+]);
+echo \$plain;
+"
+# → Machine ID: 28
+
+# 2a. POST valid reading — expect 200
+curl -X POST http://127.0.0.1:8000/api/v1/iot/readings/28 \
+  -H "X-Device-Token: {plain_token}" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{"rpm":38.2,"line_speed":15.7,"blower_hz":28.5,"heater_data":[{"zone":"C1","temp":175}],"recorded_at":"2026-07-08T11:00:00"}'
+# → 200 {"message":"Sensor data saved successfully."}
+
+# 2b. GET latest reading (admin Sanctum token) — expect 200 + data
+curl -X GET http://127.0.0.1:8000/api/v1/iot/readings/latest/28 \
+  -H "Authorization: Bearer {sanctum_token}" \
+  -H "Accept: application/json"
+# → 200 {"data":{"machine_id":28,"machine_number":"B10","rpm":38.2,"line_speed":15.7,"blower_hz":28.5,"heater_data":[{"temp":175,"zone":"C1"}],"recorded_at":"2026-07-08T11:00:00.000000Z"}}
+
+# 2c. POST dengan token salah — expect 401
+curl -X POST http://127.0.0.1:8000/api/v1/iot/readings/28 \
+  -H "X-Device-Token: WRONG_TOKEN_98765" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{"rpm":38.2,"line_speed":15.7,"recorded_at":"2026-07-08T11:00:00"}'
+# → 401 {"message":"Device token is invalid or inactive."}
+
+# 2d. POST tanpa recorded_at — expect 422
+curl -X POST http://127.0.0.1:8000/api/v1/iot/readings/28 \
+  -H "X-Device-Token: {plain_token}" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{"rpm":38.2,"line_speed":15.7}'
+# → 422 {"message":"The recorded at field is required.","errors":{"recorded_at":[...]}}
+
+# 3. Cleanup — revoke B10 device token, hapus sensor reading, revoke admin Sanctum token
+php artisan tinker --execute="
+App\Models\DeviceToken::where('machine_id', 28)->where('name', 'ESP32 B10 Test')->delete();
+App\Models\IotSensorReading::where('machine_id', 28)->delete();
+App\Models\User::where('role', 'admin')->first()->tokens()->where('name', 'B10 Sim Test')->delete();
+"
+```
+
 > **Catatan:** Semua endpoint IoT (`POST /iot/readings/{id}` dan `GET /iot/readings/latest/{id}`)
-> sudah diverifikasi bekerja dengan benar lewat simulasi cURL di atas. Device token dan sensor
-> reading hasil test dihapus kembali dari database setelah verifikasi agar tidak mencemari data.
+> sudah diverifikasi bekerja dengan benar untuk dua mesin berbeda (A3 dan B10) lewat simulasi
+> cURL di atas. Device token, sensor reading, dan admin Sanctum token hasil test dihapus
+> kembali dari database setelah verifikasi agar tidak mencemari data.
 
 #### Key Learnings:
 - Response 422 (validation error) hanya dikembalikan sebagai JSON jika request menyertakan
@@ -564,7 +624,7 @@ document.addEventListener('alpine:init', () => {
 | **12** | **Wall Display + Display Settings** | **✅ Done** |
 | **13** | **Web History + Export** | **✅ Done** |
 | 14 | Web Dashboard (Setting, Product, Customer, User) | ✅ Done |
-| 15-16 | IoT Integration (A3 + B10) | ⏳ Pending |
+| **15-16** | **IoT Integration (A3 + B10)** | **✅ Done** |
 | 17 | Deploy BizNet GIO | ⏳ Pending |
 
 ### Sprint 10 Detail:
