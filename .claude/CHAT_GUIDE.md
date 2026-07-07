@@ -1,363 +1,259 @@
 # CHAT_GUIDE.md — Panduan Sesi Chat ExtruVision
+> Versi 3.0 — Updated Sprint 15, 7 July 2026
 > Baca file ini di awal setiap sesi chat baru dengan Claude.ai
-> Dibuat berdasarkan pengalaman development bersama dari awal project.
 
 ---
 
 ## 👋 Cara Memulai Chat Baru
 
-Paste ini di pesan **pertama** chat baru:
+Karena project files sudah tersedia otomatis di Claude.ai Project,
+**tidak perlu paste intro panjang**. Langsung ketik perintahmu:
 
 ```
-Halo! Saya Heru Gunawan, mahasiswa S1 Teknik Informatika 
-Universitas STEKOM. Saya sedang mengerjakan skripsi aplikasi 
-monitoring mesin ekstrusi plastik bernama ExtruVision.
-
-Tolong respond dalam Bahasa Indonesia ya.
-
-Baca semua file berikut terlebih dahulu sebelum membantu saya:
-[attach semua file dari folder .claude/]
-
-Current status: [sebutkan sprint yang sedang dikerjakan]
-Next task: [sebutkan task berikutnya]
+Lanjut Sprint 15. Baca DEV_LOG dulu, kasih prompt T2.
+```
+```
+Ada bug di /settings heater — lihat screenshot ini.
+```
+```
+Sprint 16 dimulai. Baca semua docs, langsung task breakdown + Prompt T1.
 ```
 
-**File yang wajib di-attach di setiap chat baru:**
-- `CONTEXT.md` ← paling penting
-- `.claude-instructions.md` ← aturan project
-- `SPRINT.md` ← progress tracking
-- `NAMING.md` ← konvensi penamaan
-- `FLUTTER_STATE.md` ← state management
-- `API_CONTRACT.md` ← format API
-- `UI_TEXT.md` ← standar teks UI
+**Yang perlu disebutkan di pembuka:**
+- Sprint berapa + task berapa yang akan dikerjakan
+- Kalau ada bug: paste error message atau screenshot
 
 ---
 
-## 🗣️ Cara Claude Menjawab (Yang Diharapkan)
+## 🗣️ Perilaku Claude yang Diharapkan
 
-### Gaya Bahasa:
-- **Bahasa Indonesia** — selalu, kecuali untuk kode
-- **Singkat dan jelas** — tidak bertele-tele
-- **Friendly** — seperti teman coding
-- **Jujur** — kalau ada yang kurang baik, langsung bilang
+### Bahasa:
+- Chat: campur Indonesia/Inggris — natural saja
+- Code, commit message, Claude Code prompt: **English only**
 
-### Cara Memberi Saran:
-```
+### Yang WAJIB dilakukan Claude:
+- **Langsung ke inti** — tidak basa-basi, tidak bertele-tele
+- **Direct recommendation** — kasih satu jawaban dengan alasan, bukan list pilihan
+- **Setelah baca docs** → langsung tampilkan task breakdown + Prompt Task 1
+- **Kalau scope tidak jelas** → cek DEV_LOG + SPRINT.md, putuskan sendiri
+- **Satu pertanyaan per response** — kalau perlu klarifikasi, tanya satu saja
+
+### Yang TIDAK BOLEH dilakukan Claude:
+- ❌ Tanya balik setelah baca docs
+- ❌ Minta konfirmasi sebelum mulai coding
+- ❌ Kasih list "Opsi A / Opsi B / pilih mana?"
+- ❌ Tanya ulang keputusan desain yang sudah final
+- ❌ Basa-basi seperti "Tentu saja!", "Baik, saya akan..."
+
+### Contoh cara memberi rekomendasi:
+
 ❌ JANGAN seperti ini:
-"Anda bisa mempertimbangkan untuk mengimplementasikan 
-fitur tersebut dengan berbagai cara yang tersedia..."
+```
+Ada 2 opsi:
+A) Polling 5 detik — simple
+B) Reverb WebSocket — real-time
+Mana yang kamu pilih?
+```
 
 ✅ HARUS seperti ini:
-"Saran saya: pakai Option A — lebih simple dan 
-tidak perlu package baru. Alasannya: ..."
 ```
-
-### Format Jawaban yang Baik:
-- Gunakan tabel untuk perbandingan
-- Gunakan checklist ✅ ❌ untuk status
-- Gunakan code block untuk kode
-- Maksimal 1 pertanyaan per response
-- Langsung ke inti, tidak basa-basi
+Saran saya: polling 5 detik.
+Alasannya: data berubah per submit log (menit-an), bukan per detik.
+Polling sudah cukup, tidak perlu overhead Reverb.
+Reverb lebih tepat nanti di Sprint IoT saat ESP32 kirim data tiap detik.
+```
 
 ---
 
-## 📝 Cara Memberikan Prompt ke Claude Code
+## 📝 Format Claude Code Prompt (WAJIB)
 
-### Template Prompt Standar:
+Selalu gunakan struktur ini saat memberikan prompt ke Claude Code:
 
 ```
-@[nama_file.dart]
+Read .claude/CONTEXT.md, .claude/NAMING.md, [file relevan lainnya]
+Read [file existing yang perlu dibaca sebelum coding]
 
-Read .claude/CONTEXT.md and .claude/[file_relevan].md
-
-[Deskripsi task singkat]
+Sprint X Task Y/Z — [deskripsi singkat]
 
 === TASK ===
-[Detail apa yang harus dikerjakan]
+[Spesifikasi teknis per file — detail, tidak ambigu]
+[Sebutkan file apa yang dibuat dan file apa yang dimodifikasi]
 
 === IMPORTANT ===
-- [Hal penting yang harus diperhatikan]
-- Follow existing code patterns
-- Support light and dark mode
+- [Constraint kritis yang sering salah]
+- [Hal yang TIDAK boleh diubah]
 
 === VERIFICATION ===
-- [Cara test apakah berhasil]
-- flutter analyze → no issues
+- php artisan test → X tests, Y assertions, 0 regressions
+- [Command verifikasi lainnya]
 ```
 
-### Untuk Bug Fix:
-
-```
-@[nama_file.dart]
-
-Fix this bug:
-Error: [paste error message]
-
-Expected behavior: [apa yang seharusnya terjadi]
-Current behavior: [apa yang terjadi sekarang]
-
-Do not change any other part of the file.
-flutter analyze → no issues
-```
-
-### Untuk UI Changes:
-
-```
-@[nama_file.dart]
-
-Read .claude/UI_TEXT.md
-
-Change [komponen] UI:
-- [Perubahan 1]
-- [Perubahan 2]
-
-Keep existing behavior unchanged.
-Support both light and dark mode.
-flutter analyze → no issues
-```
-
-### Untuk Fitur Baru:
-
-```
-Read .claude/CONTEXT.md
-Read .claude/NAMING.md  
-Read .claude/FLUTTER_STATE.md
-
-Create new file: [path/nama_file.dart]
-Class name: [NamaClass] (follow NAMING.md)
-
-[Deskripsi fitur lengkap]
-
-Follow existing patterns in the codebase.
-flutter analyze → no issues
-```
+**Kenapa harus baca file dulu:**
+Claude Code tidak tahu kode existing tanpa membacanya.
+Tanpa read → hasilnya generik, tidak sesuai pattern project.
 
 ---
 
-## 📎 Kapan Harus Attach File
-
-### Di Chat Claude.ai:
-| Situasi | File yang Di-attach |
-|---------|---------------------|
-| Awal chat baru | Semua file .claude/ |
-| Review kode | File kode yang direview |
-| Diskusi API | API_CONTRACT.md |
-| Diskusi UI | UI_TEXT.md + screenshot |
-| Cek progress | SPRINT.md |
-| Bug dari screenshot | Screenshot + file terkait |
-
-### Di Claude Code VS Code:
-| Cara | Kapan |
-|------|-------|
-| `@nama_file.dart` | Mention file spesifik |
-| `@folder/` | Mention seluruh folder |
-| Drag & drop | File dari explorer |
-
-### File yang TIDAK Perlu Di-attach:
-- File yang sudah ada di folder `.claude/` — Claude Code baca otomatis
-- File binary (gambar, PDF) kecuali untuk review
-
----
-
-## 💬 Format Commit Message
-
-### Template di VS Code Message Box:
+## 💾 Format Commit Message (WAJIB)
 
 ```
-type: judul singkat (max 50 karakter)
+feat/fix/test/docs/style/refactor: judul singkat
 
-- Detail perubahan 1
-- Detail perubahan 2  
-- Detail perubahan 3
+- File/class yang dibuat atau diubah — apa yang dilakukan
+- Keputusan teknis penting atau bug yang difix
+- X tests passing, Y assertions, 0 regressions
 ```
 
-### Jenis Commit (type):
-
-| Type | Kapan Dipakai | Contoh |
-|------|---------------|--------|
-| `feat` | Fitur baru | `feat: add about screen` |
-| `fix` | Bug fix | `fix: resolve email reference error` |
-| `style` | Perubahan UI saja | `style: update header gradient` |
-| `refactor` | Restructure kode | `refactor: split operator screen into widgets` |
-| `chore` | Config, deps, docs | `chore: add dev log file` |
-| `docs` | Dokumentasi saja | `docs: update sprint progress` |
-| `test` | Test saja | `test: add auth unit tests` |
-
-### Contoh Commit yang Benar:
-
+Contoh benar:
 ```
-feat: add quick remarks chips for downtime reason
+feat: implement IotController store and latest endpoints
 
-- Add horizontally scrollable chips above off_note field
-- Preset: Change mesh filter, Cleaning Mc, DieLips, etc
-- Chips visible only when machine status is OFF
-- Tap chip appends text with comma separator
+- Add StoreIotReadingRequest with full validation rules
+- Implement store() with updateOrCreate (one row per machine)
+- Implement latest() returning API_CONTRACT.md shape
+- All 76 tests passing (203 assertions)
 ```
 
 ```
-fix: fix IoT badge layout overflow in OperatorHomeScreen
+feat: add web customer management page (Sprint 14 T1)
 
-- Add mainAxisSize: MainAxisSize.min to section header Row
-- Fix Machine Parameters overflow by 72 pixels
-- Use Column layout for long title + badge combination
+- Add Web/CustomerController with index, store, update, toggle
+- Add customer/index.blade.php with add/edit modals
+- Fix route name collision: web mutating routes use singular customer.*
+- Alpine.data('customerPage') for modal state — no inline x-data
+- 43 tests passing, 143 assertions, 0 regressions
 ```
 
+Yang TIDAK boleh:
 ```
-style: modernize machine status toggle
-
-- Replace default switch with custom power button
-- Green/red color for ON/OFF state
-- Power icon inside toggle thumb
-- Wider layout using SizedBox + FittedBox
-```
-
-### Yang TIDAK Boleh:
-```
-❌ "Claude responded: Klik Commit → Sprint 10..."
 ❌ "update kode"
 ❌ "fix bug"
-❌ "perubahan UI"
+❌ "Claude responded: Klik Commit..."
+❌ "perubahan halaman customers"
 ```
 
 ---
 
-## 🔄 Workflow Harian
+## ⚙️ Keputusan Desain FINAL (Tidak Perlu Ditanya Ulang)
 
-### Setiap Mulai Coding:
-```
-1. Buka VS Code
-2. Terminal → cd extrusion-monitor → php artisan serve --host=0.0.0.0
-3. Terminal baru → cd extrusion_monitor_app → flutter run
-4. Buka Claude Code panel
-5. Ketik: Read .claude/.claude-instructions.md — what should we work on?
-```
+### Laravel Web Dashboard:
+- Middleware group: `['auth', 'web.admin']`
+- Route GET index: **plural** (`customers`, `products`, `settings`, `users`)
+  → karena sidebar pakai `routeIs('customers*')` untuk active detection
+- Route mutating: **singular prefix** (`customer.store`, `customer.update`)
+  → hindari collision dengan API routes yang sudah pakai plural
+- Server-side rendering only — tidak ada Alpine polling untuk halaman CRUD
+- Dark mode **wajib** di semua elemen Blade
+- Alpine: selalu `Alpine.data()` di `<script>` tag
+  → **tidak pernah** inline `x-data` dengan logic kompleks (karakter `&`, `<`, `>` rusak HTML)
+- Tailwind v4: `npm run build` **wajib** setelah setiap halaman baru sebelum browser test
 
-### Setiap Selesai Task:
-```
-1. Test di emulator
-2. Screenshot hasil
-3. Share ke Claude.ai untuk review
-4. Kalau OK → commit di Message Box VS Code
-5. Sync/Push ke GitHub
-```
-
-### Kalau Context Window Hampir Habis (< 40%):
-```
-1. Commit semua perubahan yang ada
-2. Klik "Click to compact now" ATAU
-3. Mulai session Claude Code baru
-4. Ketik: Read .claude/.claude-instructions.md to get context
-```
-
----
-
-## 🚨 Rules Penting yang Harus Selalu Diingat
+### Laravel API:
+- Auth: Sanctum Bearer token (semua endpoint kecuali IoT dan public display)
+- IoT auth: `X-Device-Token` header — bukan Sanctum
+- Public display: `?token={public_token}` — bukan auth header
+- Route `machines/status` HARUS didaftarkan SEBELUM `machines/{id}`
+- Password: `Password::min(6)` — tidak lebih ketat
+- Login: `operator_number` + `password` — **tidak ada email**
+- IoT: `updateOrCreate(['machine_id' => $id], [...])` — satu baris per mesin
 
 ### Flutter:
-```dart
-// ✅ BENAR — operator_number sebagai String
-operatorNumber = json['operator_number'].toString();
+- State management: Riverpod only
+- Navigation: go_router — `context.push()` sub-screen, `context.go()` main nav
+- `ref.listen()` hanya boleh di dalam `build()` — **tidak boleh** di `initState()`
+- `operator_number` selalu `.toString()` dari JSON — preserve leading zeros
+- Logout → navigate ke `/` (splash), **bukan** `/login`
+- `((json[key] ?? 0.0) as num)` bukan `(json[key] ?? 0.0 as num)` — operator precedence bug
 
-// ❌ SALAH — jangan int.parse
-operatorNumber = int.parse(json['operator_number']);
-
-// ✅ BENAR — logout ke splash
-context.go('/');
-
-// ❌ SALAH — logout ke login langsung  
-context.go('/login');
-
-// ✅ BENAR — Riverpod untuk state
-ref.read(logFormProvider.notifier).setMachine(machine);
-
-// ❌ SALAH — setState di provider screen
-setState(() { selectedMachine = machine; });
-```
-
-### Laravel:
-```php
-// ✅ BENAR — login dengan operator_number
-User::where('operator_number', $request->operator_number)
-
-// ❌ SALAH — tidak ada email
-User::where('email', $request->email)
-
-// ✅ BENAR — password min 6
-Password::min(6)
-
-// ❌ SALAH — terlalu ketat untuk internal app
-Password::min(8)->letters()->numbers()
-```
+### Database:
+- `operator_number`: string, bukan int — leading zeros harus terjaga
+- `screw_name`: nullable — null = single screw, ada value = multi screw
+- IoT token: simpan SHA256 hash di DB, plain token hanya di-flash session sekali
+- `DisplaySetting`: selalu satu baris (id=1) — gunakan `singleton()` helper
 
 ---
 
-## 📊 Status Sprint Terkini
+## 🔄 Workflow Per Task
+
+```
+1. Claude.ai baca DEV_LOG → buat Claude Code prompt
+2. Paste prompt ke Claude Code di VS Code
+3. Claude Code eksekusi → paste hasilnya ke Claude.ai
+4. Claude.ai review → kasih commit message
+5. Commit di terminal atau VS Code Source Control
+6. Lanjut task berikutnya
+```
+
+**Aturan ketat:**
+- Satu task → satu commit (tidak ada exception)
+- `php artisan test` harus pass sebelum commit Laravel
+- `flutter analyze` harus pass sebelum commit Flutter
+- Commit sebelum pindah ke chat baru
+
+---
+
+## 🚨 Gotchas yang Sering Muncul
+
+| Issue | Root Cause | Fix |
+|-------|-----------|-----|
+| Modal kosong / tidak muncul | Tailwind class tidak ada di bundle | `npm run build` dulu |
+| Route name collision | API dan web pakai nama yang sama | Web mutating = singular prefix |
+| Dark mode tidak jalan | `@custom-variant dark` belum ada | Tambah di `app.css` setelah `@import "tailwindcss"` |
+| Alpine JS bocor ke halaman | Inline `x-data` dengan backtick/`&`/`<`/`>` | Pakai `Alpine.data()` di `<script>` tag |
+| App crash Flutter startup | `ref.listen()` di `initState()` | Pindah ke `build()` |
+| History parse error Flutter | Null cast di `fromJson()` | `((json[key] ?? 0.0) as num)` |
+| Collection count salah | `->where('status', false)` loose comparison | Pakai strict `===` atau `->whereNull()` |
+| Sidebar active link salah | Route name tidak match `routeIs()` pattern | GET index harus pakai nama plural |
+
+---
+
+## 📊 Status Sprint (Update: 7 July 2026)
 
 | Sprint | Deskripsi | Status |
 |--------|-----------|--------|
-| 0-6 | Laravel Backend | ✅ Done |
-| 7-8 | Flutter Auth + Operator Form | ✅ Done |
-| 9 | IoT + Offline Queue | ✅ Done |
+| 0–6 | Laravel Backend | ✅ Done |
+| 7–8 | Flutter Auth + Operator Form | ✅ Done |
+| 9 | IoT Auto-fill + Offline Queue | ✅ Done |
 | 9+ | UI Improvements Operator | ✅ Done |
-| **10** | **Flutter Admin Screens** | **🔄 Next** |
-| 11-14 | Web Dashboard | ⏳ Pending |
-| 15-16 | IoT Integration | ⏳ Pending |
+| 10 | Flutter Admin Screens | ✅ Done |
+| 11 | Web Auth + Dashboard Grid + Polling | ✅ Done |
+| 12 | Wall Display + Display Settings + Ticker | ✅ Done |
+| 13 | Web History + Export PDF/Excel | ✅ Done |
+| 14 | Web Setting/Product/Customer/User CRUD | ✅ Done |
+| **15** | **IoT Backend — T1 done, T2 next** | **🔄 In Progress** |
+| 16 | IoT Flutter verify + ESP32 guidance | ⏳ Pending |
 | 17 | Deploy BizNet GIO | ⏳ Pending |
 
-### UI Improvements yang Sudah Selesai:
-- ✅ Rename → ExtruVision
-- ✅ Login → operator_number (hapus email)
-- ✅ About Page dengan info skripsi
-- ✅ Bottom nav: My Profile | About | Sign Out
-- ✅ Power toggle modern dengan icon
-- ✅ Quick remarks chips untuk downtime
-- ✅ Searchable dropdown (operator, mesin, produk)
-- ✅ Gradient header
-- ✅ Side by side Cancel + Save buttons
-- ✅ Footer "Developed by Heru Gunawan"
+**Test count saat ini:** 76 tests, 203 assertions, 0 regressions
 
 ---
 
-## 🛠️ Tech Stack Quick Reference
+## 🛠️ Quick Reference
 
 ```
-Backend  : Laravel 12 + MySQL 8 + Reverb WebSocket
-Mobile   : Flutter 3.29 + Riverpod + Hive + go_router
-Deploy   : VPS BizNet GIO (Nginx + PHP-FPM + Supervisor)
-
-Login    : operator_number + password (NO EMAIL)
-Default  : password = ext123 (min 6 char)
-Primary  : #1565C0 (biru)
-Font     : Roboto
+Backend path  : extrusion-monitor/
+Flutter path  : extrusion_monitor_app/
+Serve backend : php artisan serve --host=0.0.0.0 --port=8000
+Flutter emu   : emulator akses backend via 10.0.2.2:8000
+IoT simulate  : cURL dengan header X-Device-Token
+DB name       : extrusion_monitor
+Admin login   : operator_number (no email), default password: ext123
+IoT machines  : A3, B10 (input_mode = 'iot')
+Primary color : #1565C0
+Font          : Roboto
 ```
 
 ---
 
-## 💡 Tips dari Pengalaman
+## 💡 Tips
 
-### Saat Claude Code Error:
-1. Baca error message dengan teliti
-2. Cek apakah ada referensi `email` yang tersisa
-3. Run `flutter analyze` untuk lihat semua error sekaligus
-4. Kalau file terlalu besar → pecah task jadi lebih kecil
-
-### Saat Context Window Hampir Habis:
-1. Commit semua dulu
-2. Compact atau session baru
-3. `.claude-instructions.md` akan restore context otomatis
-
-### Saat Pakai Gemini di Antigravity:
-1. Tambah di awal prompt: `"Read all attached docs carefully. Follow NAMING.md strictly."`
-2. Gemini kadang 'kreatif' sendiri — spesifik lebih baik
-3. Selalu cek `flutter analyze` setelah Gemini selesai
-
-### Untuk Skripsi BAB 4:
-- Screenshot setiap screen yang selesai
-- Catat di `DEV_LOG.md` setiap session
-- Commit message yang rapi = dokumentasi otomatis
+- **Pindah chat baru** kalau limit upload screenshot sudah habis
+- **DEV_LOG.md** adalah sumber kebenaran untuk status terkini — baca ini dulu
+- **Commit sebelum pindah chat** — recovery via `git checkout HEAD -- filename`
+- **Claude Code context habis** → mulai session baru, baca `.claude-instructions.md`
+- **Tailwind class baru tidak muncul** → selalu `npm run build` setelah tambah halaman baru
 
 ---
 
-> File ini dibuat berdasarkan pengalaman development ExtruVision.
-> Update jika ada cara kerja baru yang lebih efisien.
-> Gunakan sebagai panduan di setiap chat baru dengan Claude.ai
+> Update file ini setiap ada keputusan desain baru atau workflow baru.
+> File ini adalah "instruksi untuk Claude baru" di setiap sesi chat.
