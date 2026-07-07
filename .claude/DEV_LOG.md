@@ -325,6 +325,41 @@ bur       = (width / effectiveSize) * 0.6368  // null if size <= 0
 
 ---
 
+### Session 9 — Sprint 14: Web Dashboard CRUD Pages
+**Tanggal:** 5 July 2026
+**Tool:** VS Code + Claude Code + Claude.ai
+**Status:** ✅ Selesai
+
+#### Tasks Completed:
+- T1: Web Customer page — list, add, edit, toggle active
+- T2: Web Product page — list, filter by customer, add, edit, toggle active
+- T3: Web Setting: Machine list — add, edit, toggle active, link to heater/IoT
+- T4: Web Setting: Heater zones — grouped display for multi-screw, flat for single-screw
+- T5: Web Setting: IoT device token — generate (one-time plain token), revoke
+- T6: Web User page — add, edit, toggle, reset password, delete, self-delete guard
+- T7: Feature tests — 33 new tests across 4 test files
+
+#### Key Learnings:
+- Route name collision: API routes (api.php) already use plural names (customers.store,
+  users.destroy, etc). Web mutating routes must use singular prefixes (customer.*,
+  product.*, setting.*, user.*) to avoid collision. Only GET index routes use plural
+  (customers, products, settings, users) for sidebar routeIs() detection.
+- Tailwind v4 build requirement: classes not present at build time are excluded from
+  compiled CSS. npm run build must run after each new page before browser testing —
+  stale CSS (not code bugs) caused modal rendering issue in T5.
+- Alpine.js inline x-data limitation: complex components must use Alpine.data() in
+  a script tag — not inline x-data.
+- No model factories for Machine, Customer, Product, HeaterConfig, DeviceToken —
+  tests use direct Model::create() instead.
+- IoT token security pattern: generate plain token with Str::random(40), store SHA256
+  hash, flash plain text to session once — never stored in DB.
+
+#### Tests:
+- 76 tests passing, 203 assertions, 0 regressions
+- New test files: CustomerWebTest, ProductWebTest, SettingWebTest, UserWebTest
+
+---
+
 ## 📦 Packages Used
 
 ### Flutter
@@ -447,7 +482,7 @@ document.addEventListener('alpine:init', () => {
 | **11** | **Web Dashboard + Auth + Dashboard Grid** | **✅ Done** |
 | **12** | **Wall Display + Display Settings** | **✅ Done** |
 | **13** | **Web History + Export** | **✅ Done** |
-| 14 | Web Dashboard (Setting, Product, Customer, User) | ⏳ Pending |
+| 14 | Web Dashboard (Setting, Product, Customer, User) | ✅ Done |
 | 15-16 | IoT Integration (A3 + B10) | ⏳ Pending |
 | 17 | Deploy BizNet GIO | ⏳ Pending |
 
@@ -477,6 +512,7 @@ document.addEventListener('alpine:init', () => {
 5. **About Page** — info developer + universitas
 6. **Web Dashboard** — history + filter + export PDF/Excel
 7. **Wall Display** — fullscreen, auto-slide, ticker banner, public token
+8. **Web Dashboard CRUD** — setting mesin, heater zones, IoT token, product, customer, user management
 
 ### Screenshot yang Perlu Diambil untuk BAB 4:
 - [ ] Splash screen
@@ -502,6 +538,12 @@ document.addEventListener('alpine:init', () => {
 - [x] Wall Display — fullscreen dengan auto-slide
 - [x] Wall Display — ticker banner
 - [x] Display Settings — URL management
+- [ ] Web Setting — machine list + add/edit modal
+- [ ] Web Setting — heater zones (multi-screw grouped)
+- [ ] Web Setting — IoT token page + one-time token box
+- [ ] Web Products — list + filter by customer
+- [ ] Web Customers — list + add/edit modal
+- [ ] Web Users — list + role/status badges
 
 ---
 
