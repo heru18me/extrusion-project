@@ -40,14 +40,17 @@
         <aside
             :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'"
             class="fixed inset-y-0 left-0 z-30 flex flex-col w-64
-                   bg-primary-800 dark:bg-gray-950
+                   bg-gradient-to-b from-[#050E1F] via-[#0A2472] to-[#1565C0]
                    transition-transform duration-300 ease-in-out
                    lg:relative lg:translate-x-0 lg:flex lg:flex-shrink-0"
         >
             {{-- Branding --}}
-            <div class="flex-shrink-0 px-5 py-4 border-b border-primary-700 dark:border-gray-800">
-                <p class="text-white font-bold text-xl tracking-wide leading-tight">ExtruVision</p>
-                <p class="text-primary-300 dark:text-gray-500 text-xs mt-0.5">Machine monitoring</p>
+            <div class="flex-shrink-0 px-4 py-5 border-b border-blue-800 dark:border-blue-900 flex items-center gap-3">
+                <img src="{{ asset('images/logo.png') }}" class="h-10 w-10 object-contain" alt="ExtruVision">
+                <div>
+                    <p class="font-bold text-lg text-white leading-tight">ExtruVision</p>
+                    <p class="text-xs text-blue-200">Production Monitor</p>
+                </div>
             </div>
 
             {{-- Navigation — flex col so user section is pinned to bottom --}}

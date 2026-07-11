@@ -4,82 +4,103 @@
 
 @section('content')
 
-    <div class="max-w-2xl mx-auto space-y-6">
+    <div class="-m-4 md:-m-6 min-h-full bg-gradient-to-b from-[#050E1F] via-[#071A3E] to-[#0D47A1] p-6 md:p-10">
+    <div class="max-w-2xl mx-auto">
+        <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl shadow p-8">
 
-        {{-- ── App info ─────────────────────────────────────────────────────────── --}}
-        <div class="rounded-xl shadow-sm bg-primary-700 dark:bg-primary-900 text-center p-8">
-            <div class="mx-auto mb-4 w-16 h-16 rounded-full bg-white/15 flex items-center justify-center">
-                <svg class="w-9 h-9 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"
-                          d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/>
-                </svg>
+            {{-- ── STEKOM ────────────────────────────────────────────────────────── --}}
+            <div>
+                <img src="{{ asset('images/logo_stekom.png') }}" class="h-24 w-24 object-contain mx-auto" alt="Universitas STEKOM">
+                <p class="text-lg font-bold text-center text-white mt-3">Universitas STEKOM</p>
+                <p class="text-sm text-center text-blue-200 mt-1">Semarang, Indonesia</p>
             </div>
-            <h2 class="text-xl font-bold text-white">ExtruVision</h2>
-            <p class="text-sm text-primary-100 dark:text-gray-400 mt-1">Version 1.0.0</p>
-            <p class="text-sm text-primary-100 dark:text-gray-300 mt-3">
-                Machine monitoring system for blown film plastic extrusion
+
+            <hr class="border-white/15 my-6">
+
+            {{-- ── App info ──────────────────────────────────────────────────────── --}}
+            <div>
+                <img src="{{ asset('images/logo.png') }}" class="h-20 w-20 object-contain mx-auto" alt="ExtruVision">
+                <p class="text-sm text-center text-blue-300 mt-2">v1.0.0 — Thesis Project</p>
+            </div>
+
+            <hr class="border-white/15 my-6">
+
+            {{-- ── Developer ─────────────────────────────────────────────────────── --}}
+            <div class="flex items-center justify-center gap-4">
+                <img src="{{ asset('images/developer_photo.jpg') }}" class="rounded-2xl w-[90px] h-[120px] object-cover" alt="Heru Gunawan">
+                <div>
+                    <p class="font-bold text-white text-base">Heru Gunawan</p>
+                    <p class="text-sm text-blue-200 mt-1">NIM: 1122100070</p>
+                    <p class="text-sm text-blue-200">S1 Teknik Informatika</p>
+                    <p class="text-xs text-blue-300">Universitas STEKOM</p>
+                </div>
+            </div>
+
+            <hr class="border-white/15 my-6">
+
+            {{-- ── Tech stack ────────────────────────────────────────────────────── --}}
+            <div>
+                <h3 class="text-sm font-semibold text-white uppercase tracking-wide mb-4">
+                    Tech stack
+                </h3>
+                <dl class="space-y-2 text-sm">
+                    <div class="flex justify-between">
+                        <dt class="text-blue-200">Backend</dt>
+                        <dd class="font-medium text-white">Laravel 12 + MySQL 8</dd>
+                    </div>
+                    <div class="flex justify-between">
+                        <dt class="text-blue-200">Mobile</dt>
+                        <dd class="font-medium text-white">Flutter 3.29</dd>
+                    </div>
+                    <div class="flex justify-between">
+                        <dt class="text-blue-200">Web</dt>
+                        <dd class="font-medium text-white">Tailwind CSS + Alpine.js</dd>
+                    </div>
+                    <div class="flex justify-between">
+                        <dt class="text-blue-200">Real-time</dt>
+                        <dd class="font-medium text-white">Laravel Reverb</dd>
+                    </div>
+                </dl>
+            </div>
+
+            <hr class="border-white/15 my-6">
+
+            {{-- ── Description ───────────────────────────────────────────────────── --}}
+            <p class="text-sm text-blue-100 leading-relaxed">
+                ExtruVision adalah inovasi solusi digital terintegrasi yang dirancang khusus
+                untuk mengoptimalkan pemantauan proses produksi pada mesin Blown Film Extrusion.
+                Aplikasi ini hadir sebagai proyek tugas akhir (Skripsi) program sarjana sekaligus
+                bentuk kontribusi nyata penulis dalam mendorong digitalisasi manufaktur di industri
+                plastik.
+                <br><br>
+                Dikembangkan dengan arsitektur hybrid cerdas, ExtruVision menjembatani pencatatan
+                manual operasional dan otomatisasi berbasis IoT secara real-time. Melalui pemantauan
+                parameter yang presisi, aplikasi ini diharapkan mampu meminimalkan downtime,
+                mempermudah analisis performa, serta mendongkrak efektivitas dan produktivitas tim
+                produksi di lapangan.
             </p>
-        </div>
 
-        {{-- ── Developer info ───────────────────────────────────────────────────── --}}
-        <div class="rounded-xl shadow-sm bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-6">
-            <h3 class="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-4">
-                Developer
-            </h3>
-            <dl class="space-y-2 text-sm">
-                <div class="flex justify-between">
-                    <dt class="text-gray-500 dark:text-gray-400">Name</dt>
-                    <dd class="font-medium text-gray-900 dark:text-gray-100">Heru Gunawan</dd>
-                </div>
-                <div class="flex justify-between">
-                    <dt class="text-gray-500 dark:text-gray-400">NIM</dt>
-                    <dd class="font-medium text-gray-900 dark:text-gray-100">1122100070</dd>
-                </div>
-                <div class="flex justify-between">
-                    <dt class="text-gray-500 dark:text-gray-400">Program</dt>
-                    <dd class="font-medium text-gray-900 dark:text-gray-100">S1 Teknik Informatika</dd>
-                </div>
-                <div class="flex justify-between">
-                    <dt class="text-gray-500 dark:text-gray-400">University</dt>
-                    <dd class="font-medium text-gray-900 dark:text-gray-100">Universitas STEKOM</dd>
-                </div>
-            </dl>
-            <p class="mt-4 text-center text-xs font-medium text-primary-700 dark:text-primary-400">
-                Thesis Project 2026
+            <hr class="border-white/15 my-6">
+
+            {{-- ── Apresiasi ─────────────────────────────────────────────────────── --}}
+            <p class="text-sm text-blue-100 leading-relaxed">
+                Penulis menyampaikan rasa terima kasih yang sebesar-besarnya kepada Bapak Budi
+                Hartono, M.Kom. selaku Ketua Program Studi S1 Teknik Informatika, serta seluruh
+                civitas akademika Universitas STEKOM dan tim manajemen produksi atas dukungan,
+                bimbingan, dan kesempatan yang diberikan dalam realisasi sistem ini.
+                <br><br>
+                Salam hangat, mari maju bersama teknologi! 🚀
             </p>
-        </div>
 
-        {{-- ── Tech stack ───────────────────────────────────────────────────────── --}}
-        <div class="rounded-xl shadow-sm bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-6">
-            <h3 class="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-4">
-                Tech stack
-            </h3>
-            <dl class="space-y-2 text-sm">
-                <div class="flex justify-between">
-                    <dt class="text-gray-500 dark:text-gray-400">Backend</dt>
-                    <dd class="font-medium text-gray-900 dark:text-gray-100">Laravel 12 + MySQL 8</dd>
-                </div>
-                <div class="flex justify-between">
-                    <dt class="text-gray-500 dark:text-gray-400">Mobile</dt>
-                    <dd class="font-medium text-gray-900 dark:text-gray-100">Flutter 3.29</dd>
-                </div>
-                <div class="flex justify-between">
-                    <dt class="text-gray-500 dark:text-gray-400">Web</dt>
-                    <dd class="font-medium text-gray-900 dark:text-gray-100">Tailwind CSS + Alpine.js</dd>
-                </div>
-                <div class="flex justify-between">
-                    <dt class="text-gray-500 dark:text-gray-400">Real-time</dt>
-                    <dd class="font-medium text-gray-900 dark:text-gray-100">Laravel Reverb</dd>
-                </div>
-            </dl>
-        </div>
+            <hr class="border-white/15 my-6">
 
-        {{-- ── Footer ───────────────────────────────────────────────────────────── --}}
-        <div class="text-center text-xs text-gray-500 dark:text-gray-400 pb-4">
-            <p>Developed by Heru Gunawan</p>
-            <p class="mt-0.5">&copy; 2026 Universitas STEKOM</p>
-        </div>
+            {{-- ── Footer ────────────────────────────────────────────────────────── --}}
+            <p class="text-xs text-center text-blue-300">
+                &copy; 2026 Heru Gunawan — Universitas STEKOM
+            </p>
 
+        </div>
+    </div>
     </div>
 
 @endsection

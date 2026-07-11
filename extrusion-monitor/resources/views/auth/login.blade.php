@@ -1,7 +1,6 @@
 @extends('layouts.auth')
 
 @section('title', 'ExtruVision')
-@section('subtitle', 'Sign in to your account')
 
 @section('content')
     <form method="POST" action="{{ route('login.submit') }}" x-data="{ loading: false }" @submit="loading = true">

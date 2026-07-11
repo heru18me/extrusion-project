@@ -12,17 +12,16 @@
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="font-sans antialiased min-h-screen flex flex-col"
-      style="background: linear-gradient(135deg, #0d47a1 0%, #1565c0 45%, #1976d2 100%);">
+<body class="font-sans antialiased min-h-screen flex flex-col bg-gradient-to-br from-[#0D2137] via-[#0D47A1] to-[#1565C0]">
 
     <div class="flex-1 flex items-center justify-center px-4 py-12">
 
         <div class="w-full max-w-md">
 
-            {{-- App name --}}
-            <div class="text-center mb-8">
-                <h1 class="text-3xl font-bold text-white tracking-wide">ExtruVision</h1>
-                <p class="mt-1 text-blue-200 text-sm">@yield('subtitle', 'Sign in to your account')</p>
+            {{-- Logo --}}
+            <div>
+                <img src="{{ asset('images/logo.png') }}" class="h-45 w-45 object-contain mx-auto drop-shadow-lg" alt="ExtruVision">
+                <p class="text-sm text-blue-100 text-center mt-2 mb-6">Production Monitoring System</p>
             </div>
 
             {{-- Card --}}
