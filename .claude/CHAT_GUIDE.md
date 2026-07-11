@@ -111,7 +111,7 @@ feat: implement IotController store and latest endpoints
 - Add StoreIotReadingRequest with full validation rules
 - Implement store() with updateOrCreate (one row per machine)
 - Implement latest() returning API_CONTRACT.md shape
-- All 76 tests passing (203 assertions)
+- All 86 tests passing (231 assertions)
 ```
 
 ```
