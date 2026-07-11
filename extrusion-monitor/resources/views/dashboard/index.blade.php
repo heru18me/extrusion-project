@@ -34,64 +34,71 @@
     >
 
         {{-- ── Summary strip ─────────────────────────────────────────────────────── --}}
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
 
-            <div class="flex items-center gap-3 rounded-lg border border-gray-200 dark:border-gray-700
-                        bg-white dark:bg-gray-800 shadow-sm p-4">
-                <div class="w-10 h-10 flex-shrink-0 rounded-full flex items-center justify-center
-                            bg-green-100 dark:bg-green-900/40 text-green-600 dark:text-green-400">
+            <div class="relative bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100
+                        dark:border-gray-700 p-5">
+                <div class="absolute top-5 right-5 w-10 h-10 rounded-full flex items-center justify-center
+                            bg-green-100 dark:bg-green-900 text-green-600">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
                     </svg>
                 </div>
-                <div class="min-w-0">
-                    <p class="text-2xl font-bold leading-none text-gray-900 dark:text-gray-50" x-text="summary.online"></p>
-                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Online</p>
-                </div>
+                <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Online Sekarang</p>
+                <p class="text-2xl font-bold text-gray-800 dark:text-white mt-1">{{ $onlineCount }}</p>
+                <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">mesin aktif hari ini</p>
             </div>
 
-            <div class="flex items-center gap-3 rounded-lg border border-gray-200 dark:border-gray-700
-                        bg-white dark:bg-gray-800 shadow-sm p-4">
-                <div class="w-10 h-10 flex-shrink-0 rounded-full flex items-center justify-center
-                            bg-red-100 dark:bg-red-900/40 text-red-600 dark:text-red-400">
+            <div class="relative bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100
+                        dark:border-gray-700 p-5">
+                <div class="absolute top-5 right-5 w-10 h-10 rounded-full flex items-center justify-center
+                            bg-red-100 dark:bg-red-900 text-red-500">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
                     </svg>
                 </div>
-                <div class="min-w-0">
-                    <p class="text-2xl font-bold leading-none text-gray-900 dark:text-gray-50" x-text="summary.offline"></p>
-                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Offline</p>
-                </div>
+                <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Offline Sekarang</p>
+                <p class="text-2xl font-bold text-gray-800 dark:text-white mt-1">{{ $offlineCount }}</p>
+                <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">mesin tidak beroperasi</p>
             </div>
 
-            <div class="flex items-center gap-3 rounded-lg border border-gray-200 dark:border-gray-700
-                        bg-white dark:bg-gray-800 shadow-sm p-4">
-                <div class="w-10 h-10 flex-shrink-0 rounded-full flex items-center justify-center
-                            bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400">
+            <div class="relative bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100
+                        dark:border-gray-700 p-5">
+                <div class="absolute top-5 right-5 w-10 h-10 rounded-full flex items-center justify-center
+                            bg-blue-100 dark:bg-blue-900 text-blue-600">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                              d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9"/>
                     </svg>
                 </div>
-                <div class="min-w-0">
-                    <p class="text-2xl font-bold leading-none text-gray-900 dark:text-gray-50" x-text="summary.no_data"></p>
-                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">No data</p>
-                </div>
+                <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Total Output Rate</p>
+                <p class="text-2xl font-bold text-gray-800 dark:text-white mt-1">{{ number_format($totalOutputRate, 2) }}</p>
+                <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">kg/hr hari ini</p>
             </div>
 
-            <div class="flex items-center gap-3 rounded-lg border border-gray-200 dark:border-gray-700
-                        bg-white dark:bg-gray-800 shadow-sm p-4">
-                <div class="w-10 h-10 flex-shrink-0 rounded-full flex items-center justify-center
-                            bg-primary-100 dark:bg-primary-900/40 text-primary-700 dark:text-primary-300">
+            <div class="relative bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100
+                        dark:border-gray-700 p-5">
+                <div class="absolute top-5 right-5 w-10 h-10 rounded-full flex items-center justify-center
+                            bg-yellow-100 dark:bg-yellow-900 text-yellow-600">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                              d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-2 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"/>
                     </svg>
                 </div>
-                <div class="min-w-0">
-                    <p class="text-2xl font-bold leading-none text-gray-900 dark:text-gray-50" x-text="summary.total"></p>
-                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Total machines</p>
+                <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Avg Yield</p>
+                <p class="text-2xl font-bold text-gray-800 dark:text-white mt-1">{{ number_format($avgYield, 2) }}</p>
+                <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">kg/hr per RPM hari ini</p>
+            </div>
+
+            <div class="relative bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100
+                        dark:border-gray-700 p-5">
+                <div class="absolute top-5 right-5 w-10 h-10 rounded-full flex items-center justify-center
+                            bg-purple-100 dark:bg-purple-900 text-purple-600">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 13.125h3.375v6.75H3v-6.75zm7.313-6.75h3.374v13.5h-3.374V6.375zm7.312 3.375h3.375v10.125h-3.375V9.75z"/>
+                    </svg>
                 </div>
+                <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Utilitas Bulan Ini</p>
+                <p class="text-2xl font-bold text-gray-800 dark:text-white mt-1">{{ $utilityPercent }}%</p>
+                <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">dari total log {{ now()->translatedFormat('F') }}</p>
             </div>
 
         </div>
@@ -150,6 +157,56 @@
                 </div>
             </div>
         @endforeach
+
+        {{-- ── Log Terbaru ───────────────────────────────────────────────────────── --}}
+        <div class="mb-8">
+            <h2 class="font-semibold text-gray-700 dark:text-gray-200 mb-3">Log Terbaru</h2>
+
+            <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-left">
+                        <thead class="bg-gray-50 dark:bg-gray-700/50 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">
+                            <tr>
+                                <th class="px-5 py-3">Mesin</th>
+                                <th class="px-5 py-3">Operator</th>
+                                <th class="px-5 py-3">Status</th>
+                                <th class="px-5 py-3">Output</th>
+                                <th class="px-5 py-3">Yield</th>
+                                <th class="px-5 py-3">Waktu</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+                            @forelse ($recentLogs as $log)
+                                <tr>
+                                    <td class="px-5 py-3 font-medium text-gray-800 dark:text-gray-100">{{ $log->machine->machine_number }}</td>
+                                    <td class="px-5 py-3 text-gray-600 dark:text-gray-300">{{ $log->operator->name }}</td>
+                                    <td class="px-5 py-3">
+                                        @if ($log->machine_status)
+                                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold
+                                                         bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400">
+                                                ONLINE
+                                            </span>
+                                        @else
+                                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold
+                                                         bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400">
+                                                OFFLINE
+                                            </span>
+                                        @endif
+                                    </td>
+                                    <td class="px-5 py-3 text-gray-600 dark:text-gray-300">{{ $log->output_kg_hr !== null ? number_format($log->output_kg_hr, 2) : '—' }}</td>
+                                    <td class="px-5 py-3 text-gray-600 dark:text-gray-300">{{ $log->yield_value !== null ? number_format($log->yield_value, 2) : '—' }}</td>
+                                    <td class="px-5 py-3 text-gray-400 dark:text-gray-500">{{ $log->logged_at->diffForHumans() }}</td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="6" class="px-5 py-6 text-center text-gray-400">Belum ada log hari ini</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
 
     </div>
 
