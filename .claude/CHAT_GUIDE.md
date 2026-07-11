@@ -220,11 +220,12 @@ Yang TIDAK boleh:
 | 12 | Wall Display + Display Settings + Ticker | ✅ Done |
 | 13 | Web History + Export PDF/Excel | ✅ Done |
 | 14 | Web Setting/Product/Customer/User CRUD | ✅ Done |
-| **15** | **IoT Backend — T1 done, T2 next** | **🔄 In Progress** |
+| 15 | IoT Backend + ESP32 Simulation | ✅ Done |
+| Bonus | About page web admin | ✅ Done |
 | 16 | IoT Flutter verify + ESP32 guidance | ⏳ Pending |
 | 17 | Deploy BizNet GIO | ⏳ Pending |
 
-**Test count saat ini:** 76 tests, 203 assertions, 0 regressions
+**Test count saat ini:** 86 tests, 231 assertions, 0 regressions
 
 ---
 
