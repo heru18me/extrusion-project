@@ -1,5 +1,5 @@
 # CHAT_GUIDE.md — Panduan Sesi Chat ExtruVision
-> Versi 3.0 — Updated Sprint 16, 8 July 2026
+> Versi 3.1 — Updated 8 July 2026
 > Baca file ini di awal setiap sesi chat baru dengan Claude.ai
 
 ---
@@ -10,17 +10,17 @@ Karena project files sudah tersedia otomatis di Claude.ai Project,
 **tidak perlu paste intro panjang**. Langsung ketik perintahmu:
 
 ```
-Lanjut Sprint 15. Baca DEV_LOG dulu, kasih prompt T2.
+Lanjut tambah logo di web admin. Baca DEV_LOG dulu, langsung buat prompt.
 ```
 ```
 Ada bug di /settings heater — lihat screenshot ini.
 ```
 ```
-Sprint 16 dimulai. Baca semua docs, langsung task breakdown + Prompt T1.
+Sprint 17 dimulai — Deploy BizNet GIO. Baca semua docs, langsung task breakdown.
 ```
 
 **Yang perlu disebutkan di pembuka:**
-- Sprint berapa + task berapa yang akan dikerjakan
+- Task apa yang akan dikerjakan
 - Kalau ada bug: paste error message atau screenshot
 
 ---
@@ -121,7 +121,7 @@ feat: add web customer management page (Sprint 14 T1)
 - Add customer/index.blade.php with add/edit modals
 - Fix route name collision: web mutating routes use singular customer.*
 - Alpine.data('customerPage') for modal state — no inline x-data
-- 43 tests passing, 143 assertions, 0 regressions
+- 86 tests passing, 231 assertions, 0 regressions
 ```
 
 Yang TIDAK boleh:
@@ -204,10 +204,11 @@ Yang TIDAK boleh:
 | History parse error Flutter | Null cast di `fromJson()` | `((json[key] ?? 0.0) as num)` |
 | Collection count salah | `->where('status', false)` loose comparison | Pakai strict `===` atau `->whereNull()` |
 | Sidebar active link salah | Route name tidak match `routeIs()` pattern | GET index harus pakai nama plural |
+| cURL API 302 redirect | Missing `Accept: application/json` header | Selalu tambah header Accept di cURL |
 
 ---
 
-## 📊 Status Sprint (Updated Sprint 16, 8 July 2026)
+## 📊 Status Sprint (Updated 8 July 2026)
 
 | Sprint | Deskripsi | Status |
 |--------|-----------|--------|
@@ -221,9 +222,9 @@ Yang TIDAK boleh:
 | 13 | Web History + Export PDF/Excel | ✅ Done |
 | 14 | Web Setting/Product/Customer/User CRUD | ✅ Done |
 | 15 | IoT Backend + ESP32 Simulation | ✅ Done |
-| Bonus | About page web admin | ✅ Done |
 | 16 | IoT Flutter verify + ESP32 guidance | ✅ Done |
-| 17 | Deploy BizNet GIO | ⏳ Pending |
+| Bonus | About page web admin | ✅ Done |
+| **17** | **Deploy BizNet GIO** | **⏳ Next** |
 
 **Test count saat ini:** 86 tests, 231 assertions, 0 regressions
 
@@ -236,7 +237,7 @@ Backend path  : extrusion-monitor/
 Flutter path  : extrusion_monitor_app/
 Serve backend : php artisan serve --host=0.0.0.0 --port=8000
 Flutter emu   : emulator akses backend via 10.0.2.2:8000
-IoT simulate  : cURL dengan header X-Device-Token
+IoT simulate  : cURL dengan header X-Device-Token + Accept: application/json
 DB name       : extrusion_monitor
 Admin login   : operator_number (no email), default password: ext123
 IoT machines  : A3, B10 (input_mode = 'iot')
@@ -251,7 +252,7 @@ Font          : Roboto
 - **Pindah chat baru** kalau limit upload screenshot sudah habis
 - **DEV_LOG.md** adalah sumber kebenaran untuk status terkini — baca ini dulu
 - **Commit sebelum pindah chat** — recovery via `git checkout HEAD -- filename`
-- **Claude Code context habis** → mulai session baru, baca `.claude-instructions.md`
+- **Claude Code context habis** → mulai session baru, buka VS Code fresh
 - **Tailwind class baru tidak muncul** → selalu `npm run build` setelah tambah halaman baru
 
 ---
