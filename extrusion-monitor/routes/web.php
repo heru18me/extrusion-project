@@ -88,4 +88,6 @@ Route::middleware(['auth', 'web.admin'])->group(function () {
     Route::patch('/users/{user}/toggle', [UserController::class, 'toggle'])->name('user.toggle');
     Route::post('/users/{user}/reset-password', [UserController::class, 'resetPassword'])->name('user.reset-password');
     Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('user.destroy');
+
+    Route::get('/about', fn () => view('about.index'))->name('about');
 });
