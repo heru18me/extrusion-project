@@ -1,5 +1,5 @@
 # CHAT_GUIDE.md — Panduan Sesi Chat ExtruVision
-> Versi 3.0 — Updated Sprint 15, 7 July 2026
+> Versi 3.0 — Updated Sprint 16, 8 July 2026
 > Baca file ini di awal setiap sesi chat baru dengan Claude.ai
 
 ---
@@ -207,7 +207,7 @@ Yang TIDAK boleh:
 
 ---
 
-## 📊 Status Sprint (Update: 7 July 2026)
+## 📊 Status Sprint (Updated Sprint 16, 8 July 2026)
 
 | Sprint | Deskripsi | Status |
 |--------|-----------|--------|
@@ -222,7 +222,7 @@ Yang TIDAK boleh:
 | 14 | Web Setting/Product/Customer/User CRUD | ✅ Done |
 | 15 | IoT Backend + ESP32 Simulation | ✅ Done |
 | Bonus | About page web admin | ✅ Done |
-| 16 | IoT Flutter verify + ESP32 guidance | ⏳ Pending |
+| 16 | IoT Flutter verify + ESP32 guidance | ✅ Done |
 | 17 | Deploy BizNet GIO | ⏳ Pending |
 
 **Test count saat ini:** 86 tests, 231 assertions, 0 regressions
