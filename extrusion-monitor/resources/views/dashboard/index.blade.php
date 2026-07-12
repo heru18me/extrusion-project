@@ -103,6 +103,66 @@
 
         </div>
 
+        {{-- ── Charts row 1: trend + status donut ─────────────────────────────────── --}}
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+
+            <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-5">
+                <h3 class="font-semibold text-gray-700 dark:text-gray-200 mb-1">Output Rate Trend</h3>
+                <p class="text-xs text-gray-400 mb-4">7 hari terakhir (kg/hr)</p>
+                <canvas id="trendChart" height="120"></canvas>
+            </div>
+
+            <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-5">
+                <h3 class="font-semibold text-gray-700 dark:text-gray-200 mb-1">Status Mesin Hari Ini</h3>
+                <p class="text-xs text-gray-400 mb-4">distribusi aktif/offline/no data</p>
+                <canvas id="donutChart" height="120"></canvas>
+                <div class="flex justify-center gap-6 mt-3 text-xs">
+                    <span>🟢 Online: {{ $donutOnline }}</span>
+                    <span>🔴 Offline: {{ $donutOffline }}</span>
+                    <span>⚫ No Data: {{ $donutNoData }}</span>
+                </div>
+            </div>
+
+        </div>
+
+        {{-- ── Charts row 2: output per group + top 5 mesin ────────────────────────── --}}
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+
+            <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-5">
+                <h3 class="font-semibold text-gray-700 dark:text-gray-200 mb-1">Output per Grup Mesin</h3>
+                <p class="text-xs text-gray-400 mb-4">total kg/hr hari ini</p>
+                <canvas id="groupChart" height="120"></canvas>
+            </div>
+
+            <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-5">
+                <h3 class="font-semibold text-gray-700 dark:text-gray-200 mb-1">Top 5 Mesin Output</h3>
+                <p class="text-xs text-gray-400 mb-4">tertinggi hari ini</p>
+
+                @forelse ($topMachines as $i => $log)
+                    <div class="flex items-center justify-between py-2 border-b border-gray-100 dark:border-gray-700 last:border-0">
+                        <div class="flex items-center gap-3">
+                            <span class="w-6 h-6 rounded-full bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300
+                                       text-xs font-bold flex items-center justify-center">{{ $i + 1 }}</span>
+                            <span class="font-medium text-gray-800 dark:text-white text-sm">
+                                {{ $log->machine->machine_number }}
+                            </span>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-sm font-semibold text-gray-800 dark:text-white">
+                                {{ number_format($log->output_kg_hr, 2) }} kg/hr
+                            </p>
+                            @if ($log->yield_value)
+                                <p class="text-xs text-gray-400">yield: {{ number_format($log->yield_value, 2) }}</p>
+                            @endif
+                        </div>
+                    </div>
+                @empty
+                    <p class="text-sm text-gray-400 text-center py-4">Belum ada data hari ini</p>
+                @endforelse
+            </div>
+
+        </div>
+
         {{-- ── Machine grid grouped by section ───────────────────────────────────── --}}
         @foreach (['A', 'B', 'C', 'D'] as $letter)
             <div class="mb-8" x-show="groups['{{ $letter }}'] && groups['{{ $letter }}'].length > 0">
@@ -209,5 +269,78 @@
         </div>
 
     </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const isDark = document.documentElement.classList.contains('dark');
+            const gridColor = isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)';
+            const labelColor = isDark ? '#9ca3af' : '#6b7280';
+
+            const axisOptions = {
+                x: {
+                    grid: { display: false, color: gridColor },
+                    ticks: { color: labelColor },
+                },
+                y: {
+                    beginAtZero: true,
+                    grid: { color: gridColor },
+                    ticks: { color: labelColor },
+                },
+            };
+
+            new Chart(document.getElementById('trendChart'), {
+                type: 'line',
+                data: {
+                    labels: @json($trendLabels),
+                    datasets: [{
+                        label: 'Output kg/hr',
+                        data: @json($trendValues),
+                        borderColor: '#1565C0',
+                        backgroundColor: 'rgba(21,101,192,0.1)',
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 3,
+                    }],
+                },
+                options: {
+                    plugins: { legend: { display: false } },
+                    scales: axisOptions,
+                },
+            });
+
+            new Chart(document.getElementById('donutChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Online', 'Offline', 'No Data'],
+                    datasets: [{
+                        data: [{{ $donutOnline }}, {{ $donutOffline }}, {{ $donutNoData }}],
+                        backgroundColor: ['#22c55e', '#ef4444', '#9ca3af'],
+                    }],
+                },
+                options: {
+                    plugins: { legend: { display: false } },
+                    cutout: '70%',
+                },
+            });
+
+            new Chart(document.getElementById('groupChart'), {
+                type: 'bar',
+                data: {
+                    labels: @json($groupLabels),
+                    datasets: [{
+                        label: 'Output kg/hr',
+                        data: @json($groupValues),
+                        backgroundColor: ['#1565C0', '#1976D2', '#1E88E5', '#2196F3'],
+                        borderRadius: 6,
+                    }],
+                },
+                options: {
+                    plugins: { legend: { display: false } },
+                    scales: axisOptions,
+                },
+            });
+        });
+    </script>
 
 @endsection
