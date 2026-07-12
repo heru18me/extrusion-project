@@ -106,10 +106,20 @@
         {{-- ── Charts row 1: trend + status donut ─────────────────────────────────── --}}
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
 
-            <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-5">
-                <h3 class="font-semibold text-gray-700 dark:text-gray-200 mb-1">Output Rate Trend</h3>
-                <p class="text-xs text-gray-400 mb-4">7 hari terakhir (kg/hr)</p>
-                <canvas id="trendChart" height="120"></canvas>
+            <div class="flex flex-col gap-4">
+
+                <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-5">
+                    <h3 class="font-semibold text-gray-700 dark:text-gray-200 mb-1">Output Rate Trend</h3>
+                    <p class="text-xs text-gray-400 mb-4">7 hari terakhir (kg/hr)</p>
+                    <canvas id="trendChart" height="120"></canvas>
+                </div>
+
+                <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-5">
+                    <h3 class="font-semibold text-gray-700 dark:text-gray-200 mb-1">Yield Trend</h3>
+                    <p class="text-xs text-gray-400 mb-4">7 hari terakhir (kg/hr per RPM)</p>
+                    <canvas id="yieldChart" height="120"></canvas>
+                </div>
+
             </div>
 
             <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-5">
@@ -307,6 +317,36 @@
                     plugins: { legend: { display: false } },
                     scales: axisOptions,
                 },
+            });
+
+            new Chart(document.getElementById('yieldChart'), {
+                type: 'line',
+                data: {
+                    labels: @json($yieldTrendLabels),
+                    datasets: [{
+                        label: 'Avg Yield',
+                        data: @json($yieldTrendValues),
+                        borderColor: '#7c3aed',
+                        backgroundColor: 'rgba(124,58,237,0.1)',
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 3,
+                    }]
+                },
+                options: {
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { color: labelColor },
+                            grid: { color: gridColor }
+                        },
+                        x: {
+                            ticks: { color: labelColor },
+                            grid: { display: false }
+                        }
+                    }
+                }
             });
 
             new Chart(document.getElementById('donutChart'), {

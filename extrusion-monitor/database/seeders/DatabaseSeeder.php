@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             HeaterConfigSeeder::class,  // bergantung pada MachineSeeder
             ProductSeeder::class,       // bergantung pada CustomerSeeder
             DisplaySettingSeeder::class,
+            MachineLogSeeder::class,    // bergantung pada MachineSeeder, UserSeeder, CustomerSeeder
         ]);
 
         $this->command->newLine();

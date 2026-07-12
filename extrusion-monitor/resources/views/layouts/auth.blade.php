@@ -20,7 +20,7 @@
 
             {{-- Logo --}}
             <div>
-                <img src="{{ asset('images/logo.png') }}" class="h-45 w-45 object-contain mx-auto drop-shadow-lg" alt="ExtruVision">
+                <img src="{{ asset('images/logo.png') }}" class="h-85 w-85 object-contain mx-auto drop-shadow-lg" alt="ExtruVision">
                 <p class="text-sm text-blue-100 text-center mt-2 mb-6">Production Monitoring System</p>
             </div>
 

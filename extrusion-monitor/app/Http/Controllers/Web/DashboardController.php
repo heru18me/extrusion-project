@@ -69,11 +69,43 @@ class DashboardController extends Controller
         $trendLabels = $trendData->keys()->map(fn ($d) => \Carbon\Carbon::parse($d)->format('d/m'));
         $trendValues = $trendData->values();
 
+        $yieldTrend = MachineLog::selectRaw('DATE(logged_at) as date, AVG(yield_value) as avg_yield')
+            ->where('logged_at', '>=', now()->subDays(6)->startOfDay())
+            ->whereNotNull('yield_value')
+            ->where('yield_value', '>', 0)
+            ->groupBy('date')
+            ->orderBy('date')
+            ->pluck('avg_yield', 'date');
+
+        $yieldTrendData = collect();
+        for ($i = 6; $i >= 0; $i--) {
+            $date = now()->subDays($i)->format('Y-m-d');
+            $yieldTrendData[$date] = round($yieldTrend[$date] ?? 0, 4);
+        }
+
+        $yieldTrendLabels = $yieldTrendData->keys()->map(fn ($d) => \Carbon\Carbon::parse($d)->format('d/m'));
+        $yieldTrendValues = $yieldTrendData->values();
+
+        $ext2Machines = ['A16', 'A17', 'A18', 'A20'];
+        $ext3Machines = ['A21', 'A22'];
+
         $groupOutput = MachineLog::with('machine')
             ->whereDate('logged_at', today())
             ->whereNotNull('output_kg_hr')
             ->get()
-            ->groupBy(fn ($log) => substr($log->machine->machine_number, 0, 1))
+            ->groupBy(function ($log) use ($ext2Machines, $ext3Machines) {
+                $num = $log->machine->machine_number;
+
+                if (in_array($num, $ext2Machines)) {
+                    return 'Extrusion 2';
+                }
+
+                if (in_array($num, $ext3Machines)) {
+                    return 'Extrusion 3';
+                }
+
+                return 'Extrusion 1';
+            })
             ->map(fn ($logs) => round($logs->sum('output_kg_hr'), 2))
             ->sortKeys();
 
@@ -109,6 +141,8 @@ class DashboardController extends Controller
             'recentLogs',
             'trendLabels',
             'trendValues',
+            'yieldTrendLabels',
+            'yieldTrendValues',
             'groupLabels',
             'groupValues',
             'donutOnline',
