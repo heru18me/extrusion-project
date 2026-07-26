@@ -45,6 +45,7 @@ class DisplaySettingsWebTest extends TestCase
             'interval_seconds' => 15,
             'auto_slide'       => '1',
             'is_public'        => '0',
+            'ticker_speed'     => 60,
         ]);
 
         $response->assertRedirect(route('settings.display'));
@@ -64,6 +65,7 @@ class DisplaySettingsWebTest extends TestCase
             'auto_slide'       => '1',
             'is_public'        => '1',
             'regenerate_token' => '1',
+            'ticker_speed'     => 60,
         ]);
 
         $response->assertRedirect(route('settings.display'));

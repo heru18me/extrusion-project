@@ -5,6 +5,7 @@ use App\Http\Controllers\Web\CustomerController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\DisplayController;
 use App\Http\Controllers\Web\HistoryController;
+use App\Http\Controllers\Web\PreviewController;
 use App\Http\Controllers\Web\ProductController;
 use App\Http\Controllers\Web\SettingController;
 use App\Http\Controllers\Web\UserController;
@@ -36,8 +37,7 @@ Route::middleware(['auth', 'web.admin'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/dashboard/status', [DashboardController::class, 'statusJson'])->name('dashboard.status');
 
-    // TODO: PreviewController
-    Route::get('/preview', fn () => view('display.preview'))->name('preview');
+    Route::get('/preview', [PreviewController::class, 'index'])->name('preview');
 
     Route::get('/history', [HistoryController::class, 'index'])->name('history');
     Route::get('/history/export/pdf', [HistoryController::class, 'exportPdf'])->name('history.export.pdf');
