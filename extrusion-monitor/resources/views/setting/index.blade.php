@@ -46,6 +46,36 @@
             </button>
         </div>
 
+        {{-- ── Display configuration link ──────────────────────────────────────── --}}
+        <a
+            href="{{ route('settings.display') }}"
+            class="mb-6 flex items-center gap-4 rounded-lg border border-gray-200 dark:border-gray-700
+                   bg-white dark:bg-gray-800 shadow-sm p-5
+                   hover:border-primary-300 dark:hover:border-primary-700
+                   hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
+        >
+            <div class="flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center
+                        bg-primary-100 dark:bg-primary-900/40">
+                <svg class="w-5 h-5 text-primary-700 dark:text-primary-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                </svg>
+            </div>
+
+            <div class="flex-1 min-w-0">
+                <h2 class="text-sm font-semibold text-gray-800 dark:text-gray-100">
+                    Display configuration
+                </h2>
+                <p class="text-sm text-gray-500 dark:text-gray-400">
+                    Configure wall display columns, ticker speed, and public URL
+                </p>
+            </div>
+
+            <svg class="flex-shrink-0 w-5 h-5 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+            </svg>
+        </a>
+
         {{-- ── Machine table ───────────────────────────────────────────────────── --}}
         <div class="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm overflow-hidden">
             <div class="overflow-x-auto">
