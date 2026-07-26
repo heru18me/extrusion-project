@@ -14,15 +14,23 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
     <style>
-        @keyframes ticker {
-            0%   { transform: translateX(100%); }
-            100% { transform: translateX(-100%); }
+        @keyframes marquee {
+            0%   { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
         }
-        .ticker-track {
-            display: inline-block;
-            animation: ticker 60s linear infinite;
+        .ticker-wrapper {
+            display: flex;
+            width: 100%;
+            overflow: hidden;
+            white-space: nowrap;
         }
-        .ticker-bar:hover .ticker-track {
+        .ticker-content {
+            flex-shrink: 0;
+            min-width: 100%;
+            animation: marquee {{ $settings->ticker_speed }}s linear infinite;
+            padding-right: 4rem;
+        }
+        .ticker-wrapper:hover .ticker-content {
             animation-play-state: paused;
         }
     </style>
@@ -147,8 +155,7 @@
                         parts.push('All machines: no data recorded yet');
                     }
 
-                    const full = parts.join('<span style="color:#90caf9"> ··· </span>');
-                    return `${full}     ${full}`;
+                    return parts.join('<span style="color:#90caf9"> ··· </span>');
                 }
             }));
         });
@@ -283,11 +290,17 @@
         </main>
 
         {{-- ── Ticker banner ──────────────────────────────────────────────────── --}}
+        {{-- Marquee: two identical spans, each min-width:100%, animated together.
+             When the first scrolls fully out, the second (already in place) takes
+             over seamlessly — padding-right on each span gives a visible gap. --}}
         <footer
-            class="ticker-bar flex-shrink-0 h-12 overflow-hidden flex items-center"
+            class="ticker-bar flex-shrink-0 h-12 flex items-center"
             style="background: linear-gradient(90deg, #0d47a1 0%, #1565c0 50%, #0d47a1 100%); box-shadow: 0 -2px 12px rgba(21, 101, 192, 0.4);"
         >
-            <div class="ticker-track whitespace-nowrap px-4 text-sm text-gray-300 font-medium" x-html="tickerText()"></div>
+            <div class="ticker-wrapper">
+                <span class="ticker-content px-4 text-sm text-gray-300 font-medium" x-html="tickerText()"></span>
+                <span class="ticker-content px-4 text-sm text-gray-300 font-medium" x-html="tickerText()"></span>
+            </div>
         </footer>
 
     </div>

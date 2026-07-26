@@ -149,6 +149,7 @@ class SettingController extends Controller
             'auto_slide'       => 'boolean',
             'is_public'        => 'boolean',
             'regenerate_token' => 'boolean',
+            'ticker_speed'     => 'required|integer|min:30|max:600',
         ]);
 
         $settings = DisplaySetting::singleton();
@@ -158,6 +159,7 @@ class SettingController extends Controller
             'interval_seconds' => $validated['interval_seconds'],
             'auto_slide'       => $request->boolean('auto_slide'),
             'is_public'        => $request->boolean('is_public'),
+            'ticker_speed'     => $validated['ticker_speed'],
         ]);
 
         if ($request->boolean('regenerate_token')) {

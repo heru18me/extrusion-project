@@ -68,7 +68,7 @@
                     >
                 </div>
 
-                <label class="flex items-center gap-3 cursor-pointer w-fit">
+                <label class="flex items-center gap-3 cursor-pointer w-fit mb-5">
                     <input type="hidden" name="auto_slide" value="0">
                     <input
                         type="checkbox"
@@ -80,6 +80,26 @@
                     >
                     <span class="text-sm font-medium text-gray-700 dark:text-gray-300">Auto slide</span>
                 </label>
+
+                <div>
+                    <label for="ticker_speed" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        Ticker speed (seconds)
+                    </label>
+                    <input
+                        type="number"
+                        id="ticker_speed"
+                        name="ticker_speed"
+                        min="30"
+                        max="600"
+                        step="10"
+                        value="{{ old('ticker_speed', $settings->ticker_speed) }}"
+                        class="w-32 rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100
+                               shadow-sm focus:border-primary-500 focus:ring-primary-500 text-sm"
+                    >
+                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                        Higher = slower. Recommended: 120–300 seconds.
+                    </p>
+                </div>
             </div>
 
             {{-- ── Public access ───────────────────────────────────────────────── --}}

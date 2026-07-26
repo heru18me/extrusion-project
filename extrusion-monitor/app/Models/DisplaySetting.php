@@ -25,6 +25,7 @@ class DisplaySetting extends Model
         'auto_slide',
         'is_public',
         'public_token',
+        'ticker_speed',
     ];
 
     /**
