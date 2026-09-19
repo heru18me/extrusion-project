@@ -1,5 +1,5 @@
 # SPRINT.md — Urutan Pengerjaan
-> **Versi 2.0** — Updated 8 July 2026. Semua fase 1–4 selesai.
+> **Versi 2.1** — Updated 17 September 2026. Sprint 17 Deploy selesai. Production live di extruvision.my.id.
 > Selesaikan satu sprint sebelum lanjut ke berikutnya.
 
 ---
@@ -11,7 +11,8 @@ Fase 1: Laravel Backend (Sprint 0–6)   ✅ Done
 Fase 2: Flutter App    (Sprint 7–10)   ✅ Done
 Fase 3: Web Dashboard  (Sprint 11–14)  ✅ Done
 Fase 4: IoT            (Sprint 15–16)  ✅ Done
-Fase 5: Deploy         (Sprint 17)     ⏳ Next
+Fase 5: Deploy         (Sprint 17)     ✅ Done
+Fase 6: New Metrics    (Sprint 18)     ⏳ Next
 ```
 
 ---
@@ -164,44 +165,72 @@ Fase 5: Deploy         (Sprint 17)     ⏳ Next
 
 ---
 
-## FASE 5 — Deploy ⏳ Next
+## FASE 5 — Deploy ✅ Done
 
-### Sprint 17 — Deploy BizNet GIO
-Target: VPS BizNet GIO NEO Lite MS 4.2 (2 vCPU, 4GB RAM, 60GB SSD)
+### Sprint 17 ✅ — Deploy BizNet GIO (17 September 2026)
+VPS: BizNet GIO NEO Lite MS 4.2 (2 vCPU, 4GB RAM, 60GB SSD, West Java DC)
+Domain: `extruvision.my.id` — Rp 55,500/tahun (BizNet GIO Domain)
 
-#### Phase 1 — Persiapan VPS
-- [ ] Beli VPS BizNet GIO + beli domain (DomaiNesia)
-- [ ] Point DNS domain → IP VPS
-- [ ] SSH security (disable root login, setup SSH key)
+#### Phase 1 — Persiapan VPS ✅
+- [x] Beli VPS BizNet GIO + domain `extruvision.my.id`
+- [x] Point DNS A @ + A www → 139.190.97.144
+- [x] SSH key setup (`extruvision-key.pem`, user: `gunawan`)
 
-#### Phase 2 — Install Stack
-- [ ] Nginx + PHP 8.3-FPM + MySQL 8 + Composer + Node.js
-- [ ] PHP extensions: mbstring, xml, bcmath, curl, zip, gd, pdo_mysql
-- [ ] PHP-FPM `pm.max_children = 20–25`
+#### Phase 2 — Install Stack ✅
+- [x] PHP 8.3.33 + semua extensions (mysql, mbstring, xml, curl, zip, bcmath, gd, intl, opcache)
+- [x] MySQL 8.0.46 — DB: `extrusion_monitor`, user: `extrusion_user`
+- [x] Nginx 1.18.0 + WebSocket proxy `/app` → `127.0.0.1:6001`
+- [x] Node.js 20.20.2 + Composer 2.10.3
 
-#### Phase 3 — Deploy Laravel
-- [ ] Clone repo dari GitHub
-- [ ] `composer install --no-dev`
-- [ ] Setup `.env` production
-- [ ] `php artisan migrate --force`
-- [ ] `php artisan db:seed` (MachineLogSeeder untuk data demo)
-- [ ] `npm run build` + `php artisan storage:link`
-- [ ] Nginx config + file permissions
+#### Phase 3 — Deploy Laravel ✅
+- [x] Clone repo: `/var/www/extrusion-project/extrusion-monitor`
+- [x] `composer install --no-dev` → 107 packages
+- [x] `.env` production (APP_ENV=production, APP_DEBUG=false, Reverb, Sanctum)
+- [x] `php artisan migrate --force` → 19 migrations
+- [x] `php artisan db:seed --force` → 51 users, 62 machines, 1241 logs
+- [x] `npm run build` (CSS 62KB, JS 91KB) + `php artisan storage:link`
+- [x] `php artisan optimize`
 
-#### Phase 4 — Supervisor
-- [ ] Queue worker: `php artisan queue:work`
-- [ ] Laravel Reverb: `php artisan reverb:start`
-- [ ] Supervisor config untuk kedua proses
+#### Phase 4 — Supervisor ✅
+- [x] `extrusion-queue` (numprocs=2) — RUNNING
+- [x] `extrusion-reverb` — RUNNING
+- [x] Config: `/etc/supervisor/conf.d/extrusion.conf`
 
-#### Phase 5 — SSL
-- [ ] Certbot + Let's Encrypt untuk HTTPS
-- [ ] Auto-renew cert
+#### Phase 5 — SSL ✅
+- [x] Let's Encrypt via Certbot — expires Dec 15 2026, auto-renew aktif
+- [x] HTTPS `https://extruvision.my.id` + `www` → redirect ke non-www
 
-#### Phase 6 — Connectivity Test
-- [ ] Web dashboard accessible dari browser
-- [ ] Flutter app connect ke URL production
-- [ ] ESP32 POST ke URL production
-- [ ] Wall display `/display/{token}` jalan dari TV/browser
+#### Phase 6 — Connectivity Test ✅
+- [x] Web dashboard accessible: `https://extruvision.my.id` (login 4088/ext123)
+- [x] API login test via curl → token returned ✅
+- [x] Flutter APK installed → 42 ONLINE / 18 OFFLINE / 60 Total mesin ✅
+- [x] Flutter timeout disesuaikan 5s → 30s untuk koneksi Malaysia–West Java
+
+---
+
+## FASE 6 — New Metrics ⏳ Next
+
+### Sprint 18 — Target Output, Yield & BUR
+Tambah 5 metrik baru di Flutter OperatorHomeScreen dan Web Dashboard.
+
+#### Rumus Baru:
+```
+Target Output per Day = die_head_size × 10  (kg/hari)
+Output per Day        = output_kg_hr × 24   (kg/hari)
+Target Yield          = dari field baru di tabel products
+Yield                 = yield_value (sudah ada di machine_logs)
+Target BUR            = dari field baru di tabel products
+```
+
+#### Tasks:
+- [ ] Migration: `add_target_yield_target_bur_to_products_table`
+- [ ] Update `Product` model + `ProductController` + Form Requests
+- [ ] Update `CalculationResult` Flutter (tambah 5 field baru)
+- [ ] Update `OperatorHomeScreen` Results section (blok "Target Harian")
+- [ ] Update Web Dashboard machine card (progress bars baru)
+- [ ] Update ProductScreen web (form field baru)
+- [ ] Update ProductScreen Flutter (tampil field baru)
+- [ ] Update `API_CONTRACT.md`, `CONTEXT.md`, `FLUTTER_STATE.md`, `NAMING.md`, `UI_TEXT.md`
 
 ---
 
@@ -215,9 +244,10 @@ Target: VPS BizNet GIO NEO Lite MS 4.2 (2 vCPU, 4GB RAM, 60GB SSD)
 
 ---
 
-## 📊 Test Count (8 July 2026)
+## 📊 Test Count (17 September 2026)
 
 ```
 Laravel : 86 tests, 231 assertions, 0 regressions
 Flutter : flutter analyze → no issues
+Deploy  : Production live @ extruvision.my.id ✅
 ```

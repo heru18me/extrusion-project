@@ -360,147 +360,6 @@ bur       = (width / effectiveSize) * 0.6368  // null if size <= 0
 
 ---
 
-### Session 10 — Sprint 15: IoT Integration (A3 + B10)
-**Tanggal:** 7–8 July 2026
-**Tool:** VS Code + Claude Code
-**Status:** ✅ Selesai
-
-#### Tasks Completed:
-- T1: IotController — `store()` (ESP32 upsert satu baris per mesin) + `latest()` (Flutter/Web auto-fill), StoreIotReadingRequest validation
-- T2: IotTest — 10 feature test scenarios (valid/invalid token, upsert behavior, wrong machine 403, role access, no data 404, unauthenticated 401)
-- T3/T4: Simulasi ESP32 via `php artisan tinker` + cURL (hardware fisik belum tersedia)
-
-#### ESP32 Simulation (cURL Reference):
-> ESP32 hardware belum tersedia — endpoint IoT diverifikasi via simulasi cURL memakai device token
-> asli yang di-generate lewat `php artisan tinker` untuk mesin A3 dan B10, bukan mock/stub.
-
-```bash
-# 1. Generate device token via tinker (plain token hanya tampil sekali, disimpan sebagai SHA256 hash)
-php artisan tinker --execute="
-\$machine = App\Models\Machine::where('machine_number', 'A3')->firstOrFail();
-\$plain = Illuminate\Support\Str::random(40);
-App\Models\DeviceToken::create([
-    'machine_id' => \$machine->id,
-    'name' => 'ESP32 A3 Test',
-    'token' => App\Models\DeviceToken::hashToken(\$plain),
-    'is_active' => true,
-    'created_at' => now(),
-]);
-echo \$plain;
-"
-
-# 2a. POST valid reading (ESP32 → server) — expect 200
-curl -X POST http://127.0.0.1:8000/api/v1/iot/readings/{machine_id} \
-  -H "X-Device-Token: {plain_token}" \
-  -H "Content-Type: application/json" \
-  -d '{"rpm":45.5,"line_speed":12.3,"blower_hz":30.0,"heater_data":[{"zone":"C1","temp":180}],"recorded_at":"2026-07-08T10:00:00"}'
-# → 200 {"message":"Sensor data saved successfully."}
-
-# 2b. GET latest reading (Flutter/Web, sebagai admin) — expect 200 + data
-curl -X GET http://127.0.0.1:8000/api/v1/iot/readings/latest/{machine_id} \
-  -H "Authorization: Bearer {sanctum_token}" \
-  -H "Accept: application/json"
-# → 200 {"data":{"machine_id":1,"machine_number":"A3","rpm":45.5,...}}
-
-# 2c. POST dengan token salah/invalid — expect 401
-curl -X POST http://127.0.0.1:8000/api/v1/iot/readings/{machine_id} \
-  -H "X-Device-Token: WRONG_TOKEN_12345" \
-  -H "Content-Type: application/json" \
-  -d '{"rpm":45.5,"line_speed":12.3,"recorded_at":"2026-07-08T10:00:00"}'
-# → 401 {"message":"Device token is invalid or inactive."}
-
-# 2d. POST tanpa recorded_at — expect 422
-# WAJIB sertakan "Accept: application/json", tanpa header ini Laravel akan
-# redirect 302 karena request dianggap datang dari form web biasa.
-curl -X POST http://127.0.0.1:8000/api/v1/iot/readings/{machine_id} \
-  -H "X-Device-Token: {plain_token}" \
-  -H "Content-Type: application/json" \
-  -H "Accept: application/json" \
-  -d '{"rpm":45.5,"line_speed":12.3}'
-# → 422 {"message":"The recorded at field is required.","errors":{"recorded_at":[...]}}
-
-# 3. Revoke test token setelah verifikasi selesai (hapus dari DB, bukan soft-disable)
-php artisan tinker --execute="
-App\Models\DeviceToken::where('machine_id', 1)->where('name', 'ESP32 A3 Test')->delete();
-"
-```
-
-#### ESP32 Simulation — Machine B10 (Task 4/4):
-> Simulasi kedua dijalankan untuk mesin B10 (machine_id 28) memakai device token asli baru
-> untuk membuktikan endpoint IoT bekerja generik untuk mesin manapun, bukan hanya A3.
-
-```bash
-# 1. Generate device token B10 via tinker (hapus token lama dulu jika ada)
-php artisan tinker --execute="
-\$machine = App\Models\Machine::where('machine_number', 'B10')->firstOrFail();
-App\Models\DeviceToken::where('machine_id', \$machine->id)->delete();
-\$plain = Illuminate\Support\Str::random(40);
-App\Models\DeviceToken::create([
-    'machine_id' => \$machine->id,
-    'name' => 'ESP32 B10 Test',
-    'token' => App\Models\DeviceToken::hashToken(\$plain),
-    'is_active' => true,
-    'created_at' => now(),
-]);
-echo \$plain;
-"
-# → Machine ID: 28
-
-# 2a. POST valid reading — expect 200
-curl -X POST http://127.0.0.1:8000/api/v1/iot/readings/28 \
-  -H "X-Device-Token: {plain_token}" \
-  -H "Content-Type: application/json" \
-  -H "Accept: application/json" \
-  -d '{"rpm":38.2,"line_speed":15.7,"blower_hz":28.5,"heater_data":[{"zone":"C1","temp":175}],"recorded_at":"2026-07-08T11:00:00"}'
-# → 200 {"message":"Sensor data saved successfully."}
-
-# 2b. GET latest reading (admin Sanctum token) — expect 200 + data
-curl -X GET http://127.0.0.1:8000/api/v1/iot/readings/latest/28 \
-  -H "Authorization: Bearer {sanctum_token}" \
-  -H "Accept: application/json"
-# → 200 {"data":{"machine_id":28,"machine_number":"B10","rpm":38.2,"line_speed":15.7,"blower_hz":28.5,"heater_data":[{"temp":175,"zone":"C1"}],"recorded_at":"2026-07-08T11:00:00.000000Z"}}
-
-# 2c. POST dengan token salah — expect 401
-curl -X POST http://127.0.0.1:8000/api/v1/iot/readings/28 \
-  -H "X-Device-Token: WRONG_TOKEN_98765" \
-  -H "Content-Type: application/json" \
-  -H "Accept: application/json" \
-  -d '{"rpm":38.2,"line_speed":15.7,"recorded_at":"2026-07-08T11:00:00"}'
-# → 401 {"message":"Device token is invalid or inactive."}
-
-# 2d. POST tanpa recorded_at — expect 422
-curl -X POST http://127.0.0.1:8000/api/v1/iot/readings/28 \
-  -H "X-Device-Token: {plain_token}" \
-  -H "Content-Type: application/json" \
-  -H "Accept: application/json" \
-  -d '{"rpm":38.2,"line_speed":15.7}'
-# → 422 {"message":"The recorded at field is required.","errors":{"recorded_at":[...]}}
-
-# 3. Cleanup — revoke B10 device token, hapus sensor reading, revoke admin Sanctum token
-php artisan tinker --execute="
-App\Models\DeviceToken::where('machine_id', 28)->where('name', 'ESP32 B10 Test')->delete();
-App\Models\IotSensorReading::where('machine_id', 28)->delete();
-App\Models\User::where('role', 'admin')->first()->tokens()->where('name', 'B10 Sim Test')->delete();
-"
-```
-
-> **Catatan:** Semua endpoint IoT (`POST /iot/readings/{id}` dan `GET /iot/readings/latest/{id}`)
-> sudah diverifikasi bekerja dengan benar untuk dua mesin berbeda (A3 dan B10) lewat simulasi
-> cURL di atas. Device token, sensor reading, dan admin Sanctum token hasil test dihapus
-> kembali dari database setelah verifikasi agar tidak mencemari data.
-
-#### Key Learnings:
-- Response 422 (validation error) hanya dikembalikan sebagai JSON jika request menyertakan
-  header `Accept: application/json` — tanpa header ini Laravel redirect 302 (default web behavior)
-- `CheckDeviceToken` middleware mencocokkan `machine_id` di URL dengan `machine_id` milik token —
-  mismatch → 403, token tidak ditemukan/nonaktif → 401
-- `DeviceToken::hashToken()` (SHA256) dipakai baik saat generate maupun saat verifikasi di middleware
-
-#### Tests:
-- 86 tests passing, 231 assertions, 0 regressions
-
----
-
 ## 📦 Packages Used
 
 ### Flutter
@@ -603,6 +462,52 @@ document.addEventListener('alpine:init', () => {
 
 ---
 
+### Session 8 — Sprint 17: VPS Deployment (Production Live)
+**Tanggal:** 17 September 2026
+**Tool:** Claude.ai (chat) + terminal Mac + terminal VPS
+**Status:** ✅ Selesai
+
+#### Tasks Completed:
+- Beli VPS BizNet GIO NEO Lite MS 4.2 (2 vCPU, 4GB RAM, 60GB SSD, West Java DC)
+- Beli domain `extruvision.my.id` (Rp 55,500/tahun, BizNet GIO NEO Domain)
+- SSH key setup (extruvision-key.pem, user: gunawan)
+- Install PHP 8.3.33 + MySQL 8.0.46 + Nginx 1.18.0 + Node.js 20.20.2 + Composer 2.10.3
+- Setup database: `extrusion_monitor` / `extrusion_user`
+- Clone repo & `composer install --no-dev` (107 packages)
+- Configure `.env` production (APP_ENV=production, Reverb, Sanctum)
+- `php artisan migrate --force` → 19 migrations ✅
+- `php artisan db:seed --force` → 51 users, 62 machines, 1241 logs ✅
+- `npm run build` (Vite 7, CSS 62KB, JS 91KB) ✅
+- Nginx config dengan WebSocket proxy (`/app` → `127.0.0.1:6001`)
+- Supervisor: `extrusion-queue` (2 workers) + `extrusion-reverb` — keduanya RUNNING
+- SSL Let's Encrypt via Certbot — expires Dec 15 2026, auto-renew aktif
+- DNS: A @ + A www → 139.190.97.144
+- Flutter: timeout 5s → 30s untuk koneksi Malaysia–West Java
+- Flutter APK build release → install ke HP → 42 ONLINE / 18 OFFLINE ✅
+
+#### Key Decisions:
+- VPS BizNet GIO (West Java) dipilih karena harga terjangkau + DC terdekat ke Malaysia
+- Domain via BizNet GIO NEO Domain (bukan DomaiNesia) karena bundle lebih mudah
+- Docker ditolak — menambah kompleksitas dan RAM overhead tidak perlu untuk skripsi
+- Timeout Flutter dinaikan ke 30 detik untuk antisipasi latency Malaysia→West Java
+- `pm.max_children = 20` untuk PHP-FPM (2 vCPU + 4GB RAM)
+
+#### Issues & Solutions:
+| Issue | Solution |
+|-------|----------|
+| Flutter "Unable to connect" meski API jalan | Timeout 5s terlalu singkat untuk SSL handshake + cold start → naik ke 30s |
+| INTERNET permission diperiksa ulang | Permission sudah ada (`<uses-permission android:name="android.permission.INTERNET" />`) — bukan penyebabnya |
+| Login API jalan via curl tapi Flutter gagal | Debug via `flutter run` untuk lihat error log sesungguhnya |
+
+#### Production URLs:
+| Item | URL |
+|------|-----|
+| Web Dashboard | `https://extruvision.my.id` |
+| API Base | `https://extruvision.my.id/api/v1` |
+| VPS SSH | `ssh -i ~/.ssh/extruvision-key.pem gunawan@139.190.97.144` |
+
+---
+
 ## 📊 Sprint Progress
 
 | Sprint | Description | Status |
@@ -624,8 +529,9 @@ document.addEventListener('alpine:init', () => {
 | **12** | **Wall Display + Display Settings** | **✅ Done** |
 | **13** | **Web History + Export** | **✅ Done** |
 | 14 | Web Dashboard (Setting, Product, Customer, User) | ✅ Done |
-| **15-16** | **IoT Integration (A3 + B10)** | **✅ Done** |
-| 17 | Deploy BizNet GIO | ⏳ Pending |
+| 15-16 | IoT Integration (A3 + B10) | ⏳ Pending |
+| **17** | **Deploy BizNet GIO — Production Live** | **✅ Done** |
+| 18 | New Metrics (Target Output/Yield/BUR) | ⏳ Next |
 
 ### Sprint 10 Detail:
 | Screen | Status |

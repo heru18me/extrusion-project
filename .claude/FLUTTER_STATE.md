@@ -1,5 +1,5 @@
 # FLUTTER_STATE.md — Peta Riverpod Providers
-> **Versi 1.3** — Updated: customerListProvider, productByCustomerProvider, UserModel (+position/department), HeaterConfigModel (+screw_name), LogFormState (+selectedCustomer).
+> **Versi 1.4** — Updated 17 September 2026: DioClient timeout 5s → 30s (production Malaysia–West Java latency). App label = "ExtruVision". baseUrl = https://extruvision.my.id/api/v1.
 
 ---
 
@@ -407,3 +407,6 @@ connectivityProvider
 6. `setCustomer()` harus clear `selectedProduct` — product list berubah saat customer berubah
 7. Heater zones: cek `screwName != null` → tampil grouped, else → flat list
 8. `UserModel.position` adalah NOT NULL — selalu ada value untuk display
+9. **DioClient timeout = 30 detik** (`connectTimeout` + `receiveTimeout`) — disesuaikan untuk latency Malaysia→West Java (VPS BizNet GIO). Jangan turunkan ke 5 detik.
+10. **baseUrl production** = `https://extruvision.my.id/api/v1` (di `lib/core/constants/api_endpoints.dart`)
+11. **App label** = `"ExtruVision"` (di `android/app/src/main/AndroidManifest.xml`)

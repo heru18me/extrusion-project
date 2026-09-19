@@ -1,7 +1,7 @@
 # CONTEXT.md — Monitoring Mesin Ekstrusi Plastik
 
 > Attach file ini setiap memulai sesi baru.
-> **Versi:** 1.4 — Updated: EXT2 machines added (A11, A12, A16–A22), screw_name in heater_configs, new zones CF/D3/D4/D5.
+> **Versi:** 1.5 — Updated 17 September 2026: Sprint 17 Deploy selesai. Production live @ extruvision.my.id.
 
 ---
 
@@ -10,7 +10,35 @@
 **Nama Project Laravel:** `extrusion-monitor`
 **Nama Project Flutter:** `extrusion_monitor_app`
 **Tech Stack:** Laravel 12 + Flutter 3.29 + MySQL 8 + Laravel Reverb + Tailwind CSS + Alpine.js
-**Deploy Target:** VPS BizNet GIO NEO Lite (MS 4.2: 2 vCPU, 4GB RAM, 60GB SSD)
+**Deploy:** VPS BizNet GIO NEO Lite (MS 4.2: 2 vCPU, 4GB RAM, 60GB SSD) ✅ LIVE
+
+---
+
+## 🌐 Production Info
+
+| Item | Detail |
+|------|--------|
+| **URL** | `https://extruvision.my.id` |
+| **API Base** | `https://extruvision.my.id/api/v1` |
+| **VPS IP** | `139.190.97.144` |
+| **VPS User** | `gunawan` |
+| **SSH Key** | `~/.ssh/extruvision-key.pem` |
+| **SSH Command** | `ssh -i ~/.ssh/extruvision-key.pem gunawan@139.190.97.144` |
+| **App Path** | `/var/www/extrusion-project/extrusion-monitor` |
+| **DB** | `extrusion_monitor` / `extrusion_user` / `Extrusion@2024!` |
+| **Admin Login** | operator_number: `4088` / password: `ext123` |
+| **SSL** | Let's Encrypt — expires Dec 15 2026, auto-renew ✅ |
+
+### Update VPS (setelah push ke GitHub):
+```bash
+ssh -i ~/.ssh/extruvision-key.pem gunawan@139.190.97.144
+cd /var/www/extrusion-project/extrusion-monitor
+git pull origin main
+php artisan migrate --force
+npm run build
+php artisan optimize
+supervisorctl restart extrusion-queue:* extrusion-reverb
+```
 
 ---
 
