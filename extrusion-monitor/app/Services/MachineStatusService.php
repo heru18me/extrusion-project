@@ -33,7 +33,7 @@ class MachineStatusService
             ->keyBy('machine_id');
 
         return Machine::where('is_active', true)
-            ->with(['latestLog.product'])
+            ->with(['latestLog.product.customer'])
             ->orderBy('id')
             ->get()
             ->map(function (Machine $machine) use ($latestLogs) {
@@ -59,6 +59,10 @@ class MachineStatusService
                     'yield_value'             => $machine->latestLog?->yield_value,
                     'bur_value'               => $machine->latestLog?->bur_value,
                     'target_bur_min'          => $machine->latestLog?->product?->target_bur_min,
+                    'customer_name'           => $machine->latestLog?->product?->customer?->name,
+                    'product_name'            => $machine->latestLog?->product?->item_name,
+                    'product_thickness'       => $machine->latestLog?->product?->thickness,
+                    'product_width'           => $machine->latestLog?->product?->width,
                 ];
             });
     }
