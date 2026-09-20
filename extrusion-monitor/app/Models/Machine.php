@@ -22,6 +22,9 @@ class Machine extends Model
         'die_head_size',
         'is_active',
         'input_mode',
+        // Sprint 18: target production metrics
+        'target_output_per_shift',
+        'target_yield',
     ];
 
     /**
@@ -35,6 +38,9 @@ class Machine extends Model
         'max_blower_hz'  => 'float',
         'die_head_size'  => 'float',
         'is_active'      => 'boolean',
+        // Sprint 18: target production metrics
+        'target_output_per_shift' => 'float',
+        'target_yield'            => 'float',
     ];
 
     // ─── Relationships ───────────────────────────────────────────────────────
@@ -71,6 +77,14 @@ class Machine extends Model
     public function iotSensorReading()
     {
         return $this->hasOne(IotSensorReading::class);
+    }
+
+    /**
+     * Log produksi terbaru mesin ini (by logged_at).
+     */
+    public function latestLog(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(MachineLog::class)->latestOfMany('logged_at');
     }
 
     /**

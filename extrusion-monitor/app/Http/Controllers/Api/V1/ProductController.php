@@ -56,6 +56,7 @@ class ProductController extends Controller
             'width'           => $request->width,
             'length_per_roll' => $request->length_per_roll,
             'plastic_type'    => $request->input('plastic_type', 'PE'),
+            'target_bur_min'  => $request->target_bur_min,
             'is_active'       => $request->boolean('is_active', true),
         ]);
 
@@ -87,6 +88,7 @@ class ProductController extends Controller
             'width',
             'length_per_roll',
             'plastic_type',
+            'target_bur_min',
         ]));
 
         return response()->json([
@@ -153,6 +155,7 @@ class ProductController extends Controller
             'width'          => $product->width,
             'length_per_roll'=> $product->length_per_roll,
             'plastic_type'   => $product->plastic_type,
+            'target_bur_min' => $product->target_bur_min,
             'is_active'      => $product->is_active,
         ];
     }

@@ -33,6 +33,7 @@ class MachineStatusService
             ->keyBy('machine_id');
 
         return Machine::where('is_active', true)
+            ->with(['latestLog.product'])
             ->orderBy('id')
             ->get()
             ->map(function (Machine $machine) use ($latestLogs) {
@@ -47,6 +48,16 @@ class MachineStatusService
                     'last_updated_human' => $latestLog?->logged_at?->diffForHumans(),
                     'operator_name'      => $latestLog?->operator?->name,
                     'off_note'           => $latestLog?->off_note,
+                    // Sprint 18: target production metrics
+                    'target_output_per_shift' => $machine->target_output_per_shift,
+                    'target_yield'            => $machine->target_yield,
+                    'output_kg_hr'            => $machine->latestLog?->output_kg_hr,
+                    'output_per_shift'        => $machine->latestLog?->output_kg_hr !== null
+                        ? round($machine->latestLog->output_kg_hr * 12, 2)
+                        : null,
+                    'yield_value'             => $machine->latestLog?->yield_value,
+                    'bur_value'               => $machine->latestLog?->bur_value,
+                    'target_bur_min'          => $machine->latestLog?->product?->target_bur_min,
                 ];
             });
     }

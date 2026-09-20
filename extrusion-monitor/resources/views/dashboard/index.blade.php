@@ -222,6 +222,89 @@
                             >
                                 <span class="font-semibold">Downtime note</span>: <span x-text="status.off_note"></span>
                             </p>
+
+                            <template x-if="status.machine_status === true">
+                                <div class="mt-2 pt-2 border-t border-gray-200 dark:border-gray-600">
+                                    <p class="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5">
+                                        Target Produksi
+                                    </p>
+
+                                    <!-- Output/Shift -->
+                                    <template x-if="status.output_per_shift !== null || status.target_output_per_shift !== null">
+                                        <div class="flex items-center justify-between text-xs mb-1">
+                                            <span class="text-gray-500 dark:text-gray-400">Output/Shift</span>
+                                            <div class="flex items-center gap-1.5">
+                                                <span class="font-medium text-gray-700 dark:text-gray-300"
+                                                    x-text="status.output_per_shift !== null
+                                                        ? status.output_per_shift.toFixed(1) + ' kg' : '—'">
+                                                </span>
+                                                <span class="text-gray-400 dark:text-gray-500"
+                                                    x-show="status.target_output_per_shift !== null"
+                                                    x-text="'≥ ' + (status.target_output_per_shift?.toFixed(1) ?? '') + ' kg'">
+                                                </span>
+                                                <template x-if="status.output_per_shift !== null && status.target_output_per_shift !== null">
+                                                    <span class="px-1.5 py-0.5 rounded-full text-xs font-semibold"
+                                                        :class="status.output_per_shift >= status.target_output_per_shift
+                                                            ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400'
+                                                            : 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400'"
+                                                        x-text="status.output_per_shift >= status.target_output_per_shift ? 'OK' : 'Low'">
+                                                    </span>
+                                                </template>
+                                            </div>
+                                        </div>
+                                    </template>
+
+                                    <!-- Yield -->
+                                    <template x-if="status.yield_value !== null || status.target_yield !== null">
+                                        <div class="flex items-center justify-between text-xs mb-1">
+                                            <span class="text-gray-500 dark:text-gray-400">Yield</span>
+                                            <div class="flex items-center gap-1.5">
+                                                <span class="font-medium text-gray-700 dark:text-gray-300"
+                                                    x-text="status.yield_value !== null
+                                                        ? status.yield_value.toFixed(2) : '—'">
+                                                </span>
+                                                <span class="text-gray-400 dark:text-gray-500"
+                                                    x-show="status.target_yield !== null"
+                                                    x-text="'≥ ' + (status.target_yield?.toFixed(2) ?? '')">
+                                                </span>
+                                                <template x-if="status.yield_value !== null && status.target_yield !== null">
+                                                    <span class="px-1.5 py-0.5 rounded-full text-xs font-semibold"
+                                                        :class="status.yield_value >= status.target_yield
+                                                            ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400'
+                                                            : 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400'"
+                                                        x-text="status.yield_value >= status.target_yield ? 'OK' : 'Low'">
+                                                    </span>
+                                                </template>
+                                            </div>
+                                        </div>
+                                    </template>
+
+                                    <!-- BUR -->
+                                    <template x-if="status.bur_value !== null || status.target_bur_min !== null">
+                                        <div class="flex items-center justify-between text-xs">
+                                            <span class="text-gray-500 dark:text-gray-400">BUR</span>
+                                            <div class="flex items-center gap-1.5">
+                                                <span class="font-medium text-gray-700 dark:text-gray-300"
+                                                    x-text="status.bur_value !== null
+                                                        ? status.bur_value.toFixed(2) : '—'">
+                                                </span>
+                                                <span class="text-gray-400 dark:text-gray-500"
+                                                    x-show="status.target_bur_min !== null"
+                                                    x-text="'≥ ' + (status.target_bur_min?.toFixed(2) ?? '')">
+                                                </span>
+                                                <template x-if="status.bur_value !== null && status.target_bur_min !== null">
+                                                    <span class="px-1.5 py-0.5 rounded-full text-xs font-semibold"
+                                                        :class="status.bur_value >= status.target_bur_min
+                                                            ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400'
+                                                            : 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400'"
+                                                        x-text="status.bur_value >= status.target_bur_min ? 'OK' : 'Low'">
+                                                    </span>
+                                                </template>
+                                            </div>
+                                        </div>
+                                    </template>
+                                </div>
+                            </template>
                         </div>
                     </template>
                 </div>

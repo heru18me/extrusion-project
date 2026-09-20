@@ -167,6 +167,8 @@
                                                 'max_blower_hz'  => $machine->max_blower_hz,
                                                 'die_head_size'  => $machine->die_head_size,
                                                 'input_mode'     => $machine->input_mode,
+                                                'target_output_per_shift' => $machine->target_output_per_shift,
+                                                'target_yield'            => $machine->target_yield,
                                             ]))"
                                             class="inline-flex items-center px-3 py-1.5 rounded-md text-xs font-medium
                                                    border border-gray-300 dark:border-gray-600
@@ -323,6 +325,44 @@
                         </div>
                     </div>
 
+                    <div class="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+                        <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">
+                            Target Produksi
+                        </h4>
+
+                        <div class="mb-3">
+                            <label for="add_target_output_per_shift" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                Target Output per Shift (kg)
+                            </label>
+                            <input
+                                type="number"
+                                id="add_target_output_per_shift"
+                                name="target_output_per_shift"
+                                step="0.1"
+                                min="0"
+                                placeholder="Kosongkan jika belum ditentukan"
+                                class="w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100
+                                       shadow-sm focus:border-primary-500 focus:ring-primary-500 text-sm"
+                            >
+                        </div>
+
+                        <div>
+                            <label for="add_target_yield" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                Target Yield
+                            </label>
+                            <input
+                                type="number"
+                                id="add_target_yield"
+                                name="target_yield"
+                                step="0.001"
+                                min="0"
+                                placeholder="Kosongkan jika belum ditentukan"
+                                class="w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100
+                                       shadow-sm focus:border-primary-500 focus:ring-primary-500 text-sm"
+                            >
+                        </div>
+                    </div>
+
                     <div class="flex items-center justify-end gap-3">
                         <button
                             type="button"
@@ -461,6 +501,46 @@
                         </div>
                     </div>
 
+                    <div class="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+                        <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">
+                            Target Produksi
+                        </h4>
+
+                        <div class="mb-3">
+                            <label for="edit_target_output_per_shift" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                Target Output per Shift (kg)
+                            </label>
+                            <input
+                                type="number"
+                                id="edit_target_output_per_shift"
+                                name="target_output_per_shift"
+                                step="0.1"
+                                min="0"
+                                placeholder="Kosongkan jika belum ditentukan"
+                                x-bind:value="editData.target_output_per_shift"
+                                class="w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100
+                                       shadow-sm focus:border-primary-500 focus:ring-primary-500 text-sm"
+                            >
+                        </div>
+
+                        <div>
+                            <label for="edit_target_yield" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                Target Yield
+                            </label>
+                            <input
+                                type="number"
+                                id="edit_target_yield"
+                                name="target_yield"
+                                step="0.001"
+                                min="0"
+                                placeholder="Kosongkan jika belum ditentukan"
+                                x-bind:value="editData.target_yield"
+                                class="w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100
+                                       shadow-sm focus:border-primary-500 focus:ring-primary-500 text-sm"
+                            >
+                        </div>
+                    </div>
+
                     <div class="flex items-center justify-end gap-3">
                         <button
                             type="button"
@@ -499,6 +579,8 @@
                     max_blower_hz: @json(old('_form') === 'edit' ? old('max_blower_hz', '') : ''),
                     die_head_size: @json(old('_form') === 'edit' ? old('die_head_size', '') : ''),
                     input_mode: @json(old('_form') === 'edit' ? old('input_mode', '') : ''),
+                    target_output_per_shift: @json(old('_form') === 'edit' ? old('target_output_per_shift', '') : ''),
+                    target_yield: @json(old('_form') === 'edit' ? old('target_yield', '') : ''),
                 },
 
                 openAdd() {

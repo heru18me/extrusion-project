@@ -24,6 +24,8 @@ class Product extends Model
         'width',
         'length_per_roll',
         'plastic_type',
+        // Sprint 18
+        'target_bur_min',
         'is_active',
     ];
 
@@ -38,6 +40,7 @@ class Product extends Model
         'thickness'      => 'float',
         'width'          => 'float',
         'length_per_roll'=> 'float',
+        'target_bur_min' => 'float',
         'is_active'      => 'boolean',
     ];
 

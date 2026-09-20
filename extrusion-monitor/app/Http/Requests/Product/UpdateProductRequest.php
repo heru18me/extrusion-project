@@ -23,6 +23,7 @@ class UpdateProductRequest extends FormRequest
             'width'          => 'required|numeric|min:0',
             'length_per_roll'=> 'nullable|numeric|min:0',
             'plastic_type'   => 'sometimes|string|max:50',
+            'target_bur_min' => 'nullable|numeric|min:0',
             'is_active'      => 'sometimes|boolean',
         ];
     }

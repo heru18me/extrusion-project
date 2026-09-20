@@ -28,6 +28,9 @@ class UpdateMachineRequest extends FormRequest
             'max_blower_hz'  => 'sometimes|numeric|min:0',
             'die_head_size'  => 'sometimes|numeric|min:0',
             'input_mode'     => 'sometimes|in:manual,iot',
+            // Sprint 18: target production metrics
+            'target_output_per_shift' => 'nullable|numeric|min:0',
+            'target_yield'            => 'nullable|numeric|min:0',
         ];
     }
 

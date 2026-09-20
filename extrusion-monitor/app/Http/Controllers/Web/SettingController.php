@@ -31,6 +31,8 @@ class SettingController extends Controller
             'max_blower_hz'  => 'required|numeric|min:0',
             'die_head_size'  => 'required|numeric|min:0',
             'input_mode'     => 'required|in:manual,iot',
+            'target_output_per_shift' => 'nullable|numeric|min:0',
+            'target_yield'            => 'nullable|numeric|min:0',
         ]);
 
         Machine::create($validated);
@@ -47,6 +49,8 @@ class SettingController extends Controller
             'max_blower_hz'  => 'required|numeric|min:0',
             'die_head_size'  => 'required|numeric|min:0',
             'input_mode'     => 'required|in:manual,iot',
+            'target_output_per_shift' => 'nullable|numeric|min:0',
+            'target_yield'            => 'nullable|numeric|min:0',
         ]);
 
         $machine->update($validated);

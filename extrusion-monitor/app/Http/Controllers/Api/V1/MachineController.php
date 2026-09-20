@@ -100,6 +100,9 @@ class MachineController extends Controller
             'die_head_size'  => $request->die_head_size,
             'input_mode'     => $request->input_mode ?? 'manual',
             'is_active'      => $request->boolean('is_active', true),
+            // Sprint 18: target production metrics
+            'target_output_per_shift' => $request->target_output_per_shift,
+            'target_yield'            => $request->target_yield,
         ]);
 
         return response()->json([
@@ -125,6 +128,9 @@ class MachineController extends Controller
             'max_blower_hz',
             'die_head_size',
             'input_mode',
+            // Sprint 18: target production metrics
+            'target_output_per_shift',
+            'target_yield',
         ]));
 
         return response()->json([
@@ -179,6 +185,9 @@ class MachineController extends Controller
             'input_mode'     => $machine->input_mode,
             'is_configured'  => $machine->is_configured,
             'is_active'      => $machine->is_active,
+            // Sprint 18: target production metrics
+            'target_output_per_shift' => $machine->target_output_per_shift,
+            'target_yield'            => $machine->target_yield,
         ];
     }
 }

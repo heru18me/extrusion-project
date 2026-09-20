@@ -135,6 +135,7 @@
                                                 'width'           => $product->width,
                                                 'length_per_roll' => $product->length_per_roll,
                                                 'plastic_type'    => $product->plastic_type,
+                                                'target_bur_min'  => $product->target_bur_min,
                                             ]))"
                                             class="inline-flex items-center px-3 py-1.5 rounded-md text-xs font-medium
                                                    border border-gray-300 dark:border-gray-600
@@ -337,6 +338,30 @@
                         </div>
                     </div>
 
+                    <div class="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+                        <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">
+                            Target Kualitas
+                        </h4>
+                        <div>
+                            <label for="add_target_bur_min" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                Target BUR Min
+                            </label>
+                            <input
+                                type="number"
+                                id="add_target_bur_min"
+                                name="target_bur_min"
+                                step="0.001"
+                                min="0"
+                                placeholder="Kosongkan jika belum ditentukan"
+                                class="w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100
+                                       shadow-sm focus:border-primary-500 focus:ring-primary-500 text-sm"
+                            >
+                            <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">
+                                Saran: HDPE = 3.3 · LDPE = 1.5 · Kosongkan jika belum ditentukan
+                            </p>
+                        </div>
+                    </div>
+
                     <div class="flex items-center justify-end gap-3">
                         <button
                             type="button"
@@ -522,6 +547,31 @@
                         </div>
                     </div>
 
+                    <div class="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+                        <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">
+                            Target Kualitas
+                        </h4>
+                        <div>
+                            <label for="edit_target_bur_min" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                Target BUR Min
+                            </label>
+                            <input
+                                type="number"
+                                id="edit_target_bur_min"
+                                name="target_bur_min"
+                                step="0.001"
+                                min="0"
+                                placeholder="Kosongkan jika belum ditentukan"
+                                x-bind:value="editData.target_bur_min"
+                                class="w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100
+                                       shadow-sm focus:border-primary-500 focus:ring-primary-500 text-sm"
+                            >
+                            <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">
+                                Saran: HDPE = 3.3 · LDPE = 1.5 · Kosongkan jika belum ditentukan
+                            </p>
+                        </div>
+                    </div>
+
                     <div class="flex items-center justify-end gap-3">
                         <button
                             type="button"
@@ -563,6 +613,7 @@
                     width: @json(old('_form') === 'edit' ? old('width', '') : ''),
                     length_per_roll: @json(old('_form') === 'edit' ? old('length_per_roll', '') : ''),
                     plastic_type: @json(old('_form') === 'edit' ? old('plastic_type', '') : ''),
+                    target_bur_min: @json(old('_form') === 'edit' ? old('target_bur_min', '') : ''),
                 },
 
                 openAdd() {

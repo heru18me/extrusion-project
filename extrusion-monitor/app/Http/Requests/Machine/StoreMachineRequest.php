@@ -21,6 +21,9 @@ class StoreMachineRequest extends FormRequest
             'die_head_size'   => 'required|numeric|min:0',
             'input_mode'      => 'sometimes|in:manual,iot',
             'is_active'       => 'sometimes|boolean',
+            // Sprint 18: target production metrics
+            'target_output_per_shift' => 'nullable|numeric|min:0',
+            'target_yield'            => 'nullable|numeric|min:0',
         ];
     }
 

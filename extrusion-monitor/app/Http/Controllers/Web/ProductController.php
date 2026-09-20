@@ -68,6 +68,7 @@ class ProductController extends Controller
             'width'           => 'required|numeric|min:0',
             'length_per_roll' => 'nullable|numeric|min:0',
             'plastic_type'    => 'required|string|max:100',
+            'target_bur_min'  => 'nullable|numeric|min:0',
         ];
     }
 }
