@@ -7,6 +7,10 @@ class MachineStatusModel {
   final DateTime? lastLoggedAt;
   final String? operatorName;
   final String? offNote;
+  final double? outputKgHr;
+  final double? outputPerShift;
+  final double? targetOutputPerShift;
+  final String? lastLoggedDate;
 
   const MachineStatusModel({
     required this.machineId,
@@ -16,6 +20,10 @@ class MachineStatusModel {
     this.lastLoggedAt,
     this.operatorName,
     this.offNote,
+    this.outputKgHr,
+    this.outputPerShift,
+    this.targetOutputPerShift,
+    this.lastLoggedDate,
   });
 
   factory MachineStatusModel.fromJson(Map<String, dynamic> json) {
@@ -29,6 +37,16 @@ class MachineStatusModel {
           : null,
       operatorName: json['operator_name'] as String?,
       offNote: json['off_note'] as String?,
+      outputKgHr: json['output_kg_hr'] != null
+          ? (json['output_kg_hr'] as num).toDouble()
+          : null,
+      outputPerShift: json['output_per_shift'] != null
+          ? (json['output_per_shift'] as num).toDouble()
+          : null,
+      targetOutputPerShift: json['target_output_per_shift'] != null
+          ? (json['target_output_per_shift'] as num).toDouble()
+          : null,
+      lastLoggedDate: json['last_logged_date'] as String?,
     );
   }
 
@@ -40,6 +58,10 @@ class MachineStatusModel {
         'last_logged_at': lastLoggedAt?.toIso8601String(),
         'operator_name': operatorName,
         'off_note': offNote,
+        'output_kg_hr': outputKgHr,
+        'output_per_shift': outputPerShift,
+        'target_output_per_shift': targetOutputPerShift,
+        'last_logged_date': lastLoggedDate,
       };
 
   @override

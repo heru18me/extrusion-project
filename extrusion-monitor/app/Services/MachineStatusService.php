@@ -46,6 +46,7 @@ class MachineStatusService
                     'input_mode'         => $machine->input_mode,
                     'last_logged_at'     => $latestLog?->logged_at,
                     'last_updated_human' => $latestLog?->logged_at?->diffForHumans(),
+                    'last_logged_date'   => $latestLog?->logged_at?->toDateString(),
                     'operator_name'      => $latestLog?->operator?->name,
                     'off_note'           => $latestLog?->off_note,
                     // Sprint 18: target production metrics

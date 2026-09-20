@@ -1,15 +1,14 @@
 import 'dart:async';
 
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../data/models/machine_status_model.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/connectivity_provider.dart';
 import '../../../providers/machine_provider.dart';
-import '../../shared/widgets/machine_status_badge.dart';
 import '../../shared/widgets/offline_badge.dart';
 import '../widgets/admin_drawer.dart';
 
@@ -71,42 +70,14 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
         child: CustomScrollView(
           slivers: [
             _buildSliverAppBar(user?.name, offlineCount, isDark),
-            SliverToBoxAdapter(
-              child: machineStatusAsync.when(
-                skipLoadingOnReload: true,
-                data: (machines) =>
-                    _SummaryStrip(machines: machines, isDark: isDark),
-                loading: () => _SummaryStripSkeleton(isDark: isDark),
-                error: (_, _) => _SummaryStripSkeleton(isDark: isDark),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'All Machines',
-                        style:
-                            Theme.of(context).textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                ),
-                      ),
-                    ),
-                    _LiveIndicator(lastRefreshed: _lastRefreshed),
-                  ],
-                ),
-              ),
-            ),
-            ..._buildMachineContent(context, machineStatusAsync, isDark),
+            ..._buildBody(context, machineStatusAsync, isDark),
           ],
         ),
       ),
     );
   }
 
-  List<Widget> _buildMachineContent(
+  List<Widget> _buildBody(
     BuildContext context,
     AsyncValue<List<MachineStatusModel>> async,
     bool isDark,
@@ -116,19 +87,16 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
 
     if (async.isLoading && cached == null) {
       return [
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 100),
-          sliver: SliverGrid(
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-              childAspectRatio: 0.88,
-            ),
-            delegate: SliverChildBuilderDelegate(
-              (_, _) => const _MachineCardSkeleton(),
-              childCount: 14,
-            ),
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            child: _OutputChartCardSkeleton(isDark: isDark),
+          ),
+        ),
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+            child: _TodayMachineListSkeleton(isDark: isDark),
           ),
         ),
       ];
@@ -153,19 +121,34 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
     }
 
     return [
-      SliverPadding(
-        padding: const EdgeInsets.fromLTRB(12, 0, 12, 100),
-        sliver: SliverGrid(
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            childAspectRatio: 0.88,
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+          child: _OutputChartCard(machines: machines, isDark: isDark),
+        ),
+      ),
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Mesin Hari Ini',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                ),
+              ),
+              _LiveIndicator(lastRefreshed: _lastRefreshed),
+            ],
           ),
-          delegate: SliverChildBuilderDelegate(
-            (context, index) => _MachineCard(machine: machines[index]),
-            childCount: machines.length,
-          ),
+        ),
+      ),
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
+          child: _TodayMachineList(machines: machines, isDark: isDark),
         ),
       ),
     ];
@@ -213,13 +196,6 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
             padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
             child: OfflineBadge(pendingCount: offlineCount),
           ),
-        IconButton(
-          icon: const Icon(
-            Icons.notifications_outlined,
-            color: Colors.white70,
-          ),
-          onPressed: null,
-        ),
         const SizedBox(width: 4),
       ],
       flexibleSpace: _AppBarBackground(isDark: isDark),
@@ -335,186 +311,6 @@ class _AppBarBackground extends StatelessWidget {
   }
 }
 
-// ─── Summary Strip ────────────────────────────────────────────────────────────
-
-class _SummaryStrip extends StatelessWidget {
-  final List<MachineStatusModel> machines;
-  final bool isDark;
-
-  const _SummaryStrip({required this.machines, required this.isDark});
-
-  @override
-  Widget build(BuildContext context) {
-    final online = machines.where((m) => m.machineStatus == true).length;
-    final offline = machines.where((m) => m.machineStatus == false).length;
-    final noData = machines.where((m) => m.machineStatus == null).length;
-    final total = machines.length;
-
-    return Container(
-      margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
-        ),
-      ),
-      child: IntrinsicHeight(
-        child: Row(
-          children: [
-            _StatPill(
-              label: 'Online',
-              count: online,
-              color: const Color(0xFF2E7D32),
-              bgColor: const Color(0xFFE8F5E9),
-            ),
-            VerticalDivider(
-              width: 1,
-              thickness: 1,
-              color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
-            ),
-            _StatPill(
-              label: 'Offline',
-              count: offline,
-              color: const Color(0xFFC62828),
-              bgColor: const Color(0xFFFFEBEE),
-            ),
-            VerticalDivider(
-              width: 1,
-              thickness: 1,
-              color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
-            ),
-            _StatPill(
-              label: 'No data',
-              count: noData,
-              color: const Color(0xFF78909C),
-              bgColor: const Color(0xFFECEFF1),
-            ),
-            VerticalDivider(
-              width: 1,
-              thickness: 1,
-              color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
-            ),
-            _StatPill(
-              label: 'Total',
-              count: total,
-              color: AppColors.primary,
-              bgColor: const Color(0xFFE3F2FD),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _StatPill extends StatelessWidget {
-  final String label;
-  final int count;
-  final Color color;
-  final Color bgColor;
-
-  const _StatPill({
-    required this.label,
-    required this.count,
-    required this.color,
-    required this.bgColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              decoration: BoxDecoration(
-                color: bgColor,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Text(
-                '$count',
-                style: TextStyle(
-                  color: color,
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: TextStyle(
-                color: color,
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ─── Summary Strip Skeleton ───────────────────────────────────────────────────
-
-class _SummaryStripSkeleton extends StatelessWidget {
-  final bool isDark;
-
-  const _SummaryStripSkeleton({required this.isDark});
-
-  @override
-  Widget build(BuildContext context) {
-    final shimmer = isDark ? AppColors.darkBorder : AppColors.lightBorder;
-
-    return Container(
-      margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: shimmer),
-      ),
-      child: Row(
-        children: List.generate(
-          4,
-          (_) => Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    height: 28,
-                    width: 48,
-                    decoration: BoxDecoration(
-                      color: shimmer,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Container(
-                    height: 10,
-                    width: 36,
-                    decoration: BoxDecoration(
-                      color: shimmer,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 // ─── Live Indicator ───────────────────────────────────────────────────────────
 
 class _LiveIndicator extends StatefulWidget {
@@ -592,343 +388,396 @@ class _LiveIndicatorState extends State<_LiveIndicator>
   }
 }
 
-// ─── Machine Card ─────────────────────────────────────────────────────────────
+// ─── Output Chart Card ─────────────────────────────────────────────────────────
 
-class _MachineCard extends StatelessWidget {
-  final MachineStatusModel machine;
+class _OutputChartCard extends StatelessWidget {
+  final List<MachineStatusModel> machines;
+  final bool isDark;
 
-  const _MachineCard({required this.machine});
-
-  String _timeAgo(DateTime? dt) {
-    if (dt == null) return '';
-    final diff = DateTime.now().difference(dt);
-    if (diff.inSeconds < 60) return 'Just now';
-    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
-    if (diff.inHours < 24) return '${diff.inHours}h ago';
-    return '${diff.inDays}d ago';
-  }
-
-  String _shiftLabel(DateTime? dt) {
-    if (dt == null) return '';
-    final hour = dt.hour;
-    return (hour >= 6 && hour < 17) ? 'Morning shift' : 'Night shift';
-  }
+  const _OutputChartCard({required this.machines, required this.isDark});
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final status = machine.machineStatus;
+    // Backend computes last_logged_date in UTC (config/app.php timezone),
+    // so "today" must be compared in UTC too — device local time drifts a
+    // day ahead of UTC during WIB midnight-07:00, hiding today's logs.
+    final today = DateTime.now().toUtc().toIso8601String().substring(0, 10);
 
-    final Color borderColor;
-    final Color headerBg;
+    final todayMachines =
+        machines.where((m) => m.lastLoggedDate == today).toList();
 
-    if (status == true) {
-      borderColor =
-          const Color(0xFF2E7D32).withValues(alpha: isDark ? 0.4 : 0.2);
-      headerBg =
-          const Color(0xFF2E7D32).withValues(alpha: isDark ? 0.2 : 0.1);
-    } else if (status == false) {
-      borderColor =
-          const Color(0xFFC62828).withValues(alpha: isDark ? 0.3 : 0.15);
-      headerBg =
-          const Color(0xFFC62828).withValues(alpha: isDark ? 0.2 : 0.08);
-    } else {
-      borderColor = Colors.grey.withValues(alpha: 0.12);
-      headerBg = Colors.grey.withValues(alpha: isDark ? 0.15 : 0.06);
-    }
+    final totalActual = todayMachines
+        .where((m) => m.outputPerShift != null)
+        .fold(0.0, (sum, m) => sum + m.outputPerShift!);
 
-    return GestureDetector(
-      onTap: () => context.push('/admin/engineering'),
-      child: Container(
-        decoration: BoxDecoration(
-          color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: borderColor, width: 1.5),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _buildHeader(isDark, headerBg),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(10),
-                child: _buildBody(isDark),
-              ),
-            ),
-            if (machine.inputMode == 'iot')
-              Padding(
-                padding: const EdgeInsets.only(left: 8, right: 8, bottom: 8),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: _buildIotChip(),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
+    final totalTarget = todayMachines
+        .where((m) => m.targetOutputPerShift != null)
+        .fold(0.0, (sum, m) => sum + m.targetOutputPerShift!);
 
-  Widget _buildHeader(bool isDark, Color headerBg) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: headerBg,
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(10),
-          topRight: Radius.circular(10),
+        color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
         ),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Text(
-              machine.machineNumber,
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-                color: isDark
-                    ? AppColors.darkTextPrimary
-                    : AppColors.lightTextPrimary,
-              ),
-              overflow: TextOverflow.ellipsis,
+          Text(
+            'Output per Shift Hari Ini',
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.bold,
+              color: isDark
+                  ? AppColors.darkTextPrimary
+                  : AppColors.lightTextPrimary,
             ),
           ),
-          const SizedBox(width: 4),
-          MachineStatusBadge(status: machine.machineStatus),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildBody(bool isDark) {
-    final textSecondary =
-        isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
-    final textPrimary =
-        isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
-    final status = machine.machineStatus;
-
-    if (status == true) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (machine.operatorName != null) ...[
-            Row(
-              children: [
-                Icon(Icons.person_outline, size: 13, color: textSecondary),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: Text(
-                    machine.operatorName!,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: textPrimary,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
+          const SizedBox(height: 16),
+          if (totalActual == 0 && totalTarget == 0)
+            _buildEmptyChart(context)
+          else ...[
+            SizedBox(
+              height: 180,
+              child: _buildBarChart(totalActual, totalTarget),
             ),
-            const SizedBox(height: 4),
-          ],
-          if (machine.lastLoggedAt != null) ...[
-            Row(
-              children: [
-                Icon(Icons.access_time, size: 12, color: textSecondary),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: Text(
-                    _timeAgo(machine.lastLoggedAt),
-                    style: TextStyle(fontSize: 11, color: textSecondary),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Row(
-              children: [
-                Icon(Icons.wb_sunny_outlined, size: 12, color: textSecondary),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: Text(
-                    _shiftLabel(machine.lastLoggedAt),
-                    style: TextStyle(fontSize: 11, color: textSecondary),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ],
-      );
-    }
-
-    if (status == false) {
-      final hasNote =
-          machine.offNote != null && machine.offNote!.isNotEmpty;
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (hasNote)
-            Expanded(
-              child: Text(
-                machine.offNote!,
+            if (totalTarget == 0) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Target belum diset',
                 style: TextStyle(
                   fontSize: 12,
                   fontStyle: FontStyle.italic,
-                  color: textSecondary,
+                  color: isDark
+                      ? AppColors.darkTextSecondary
+                      : AppColors.lightTextSecondary,
                 ),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
               ),
-            ),
-          if (machine.lastLoggedAt != null)
-            Row(
-              children: [
-                Icon(Icons.access_time, size: 12, color: textSecondary),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: Text(
-                    _timeAgo(machine.lastLoggedAt),
-                    style: TextStyle(fontSize: 11, color: textSecondary),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-            ),
+            ],
+          ],
         ],
+      ),
+    );
+  }
+
+  Widget _buildEmptyChart(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 24),
+      child: Center(
+        child: Text(
+          'Belum ada data hari ini',
+          style: TextStyle(
+            fontSize: 13,
+            color: isDark
+                ? AppColors.darkTextSecondary
+                : AppColors.lightTextSecondary,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBarChart(double totalActual, double totalTarget) {
+    final maxY = [totalActual, totalTarget, 1.0].reduce((a, b) => a > b ? a : b) * 1.3;
+    final labelColor =
+        isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
+
+    return BarChart(
+      BarChartData(
+        maxY: maxY,
+        alignment: BarChartAlignment.spaceAround,
+        gridData: const FlGridData(show: false),
+        borderData: FlBorderData(show: false),
+        barTouchData: BarTouchData(
+          enabled: false,
+          touchTooltipData: BarTouchTooltipData(
+            getTooltipColor: (_) => Colors.transparent,
+            tooltipPadding: EdgeInsets.zero,
+            tooltipMargin: 8,
+            getTooltipItem: (group, groupIndex, rod, rodIndex) {
+              return BarTooltipItem(
+                rod.toY.toStringAsFixed(1),
+                TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 12,
+                  color: isDark
+                      ? AppColors.darkTextPrimary
+                      : AppColors.lightTextPrimary,
+                ),
+              );
+            },
+          ),
+        ),
+        titlesData: FlTitlesData(
+          leftTitles: const AxisTitles(
+            sideTitles: SideTitles(showTitles: false),
+          ),
+          rightTitles: const AxisTitles(
+            sideTitles: SideTitles(showTitles: false),
+          ),
+          topTitles: const AxisTitles(
+            sideTitles: SideTitles(showTitles: false),
+          ),
+          bottomTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              getTitlesWidget: (value, meta) {
+                final label = value.toInt() == 0 ? 'Aktual' : 'Target';
+                return Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    label,
+                    style: TextStyle(fontSize: 12, color: labelColor),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+        barGroups: [
+          BarChartGroupData(
+            x: 0,
+            showingTooltipIndicators: const [0],
+            barRods: [
+              BarChartRodData(
+                toY: totalActual,
+                color: AppColors.primary,
+                width: 36,
+                borderRadius: BorderRadius.circular(6),
+              ),
+            ],
+          ),
+          BarChartGroupData(
+            x: 1,
+            showingTooltipIndicators: const [0],
+            barRods: [
+              BarChartRodData(
+                toY: totalTarget,
+                color: AppColors.success,
+                width: 36,
+                borderRadius: BorderRadius.circular(6),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _OutputChartCardSkeleton extends StatelessWidget {
+  final bool isDark;
+
+  const _OutputChartCardSkeleton({required this.isDark});
+
+  @override
+  Widget build(BuildContext context) {
+    final shimmer = isDark ? AppColors.darkBorder : AppColors.lightBorder;
+
+    return Container(
+      height: 244,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: shimmer),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            height: 14,
+            width: 160,
+            decoration: BoxDecoration(
+              color: shimmer,
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ),
+          const Expanded(child: SizedBox()),
+          Container(
+            height: 100,
+            decoration: BoxDecoration(
+              color: shimmer,
+              borderRadius: BorderRadius.circular(8),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─── Today's Machine List ──────────────────────────────────────────────────────
+
+class _TodayMachineList extends StatelessWidget {
+  final List<MachineStatusModel> machines;
+  final bool isDark;
+
+  const _TodayMachineList({required this.machines, required this.isDark});
+
+  @override
+  Widget build(BuildContext context) {
+    // Keep in sync with _OutputChartCard: compare in UTC to match the
+    // backend's UTC-based last_logged_date.
+    final today = DateTime.now().toUtc().toIso8601String().substring(0, 10);
+    final todayMachines =
+        machines.where((m) => m.lastLoggedDate == today).toList();
+
+    if (todayMachines.isEmpty) {
+      return Container(
+        padding: const EdgeInsets.symmetric(vertical: 24),
+        decoration: BoxDecoration(
+          color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+          ),
+        ),
+        child: Center(
+          child: Text(
+            'Belum ada data hari ini',
+            style: TextStyle(
+              fontSize: 13,
+              color: isDark
+                  ? AppColors.darkTextSecondary
+                  : AppColors.lightTextSecondary,
+            ),
+          ),
+        ),
       );
     }
 
-    // No data state
+    final onlineMachines =
+        todayMachines.where((m) => m.machineStatus == true).toList();
+    final offlineMachines =
+        todayMachines.where((m) => m.machineStatus == false).toList();
+
     return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(
-          Icons.device_unknown,
-          size: 28,
-          color: AppColors.noData.withValues(alpha: 0.5),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          'No data yet',
-          style: TextStyle(
-            fontSize: 11,
-            color: AppColors.noData,
-            fontStyle: FontStyle.italic,
+        if (onlineMachines.isNotEmpty) ...[
+          Row(
+            children: [
+              const Icon(Icons.circle, color: AppColors.online, size: 10),
+              const SizedBox(width: 4),
+              Text(
+                'Online (${onlineMachines.length})',
+                style: const TextStyle(
+                  color: AppColors.online,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
           ),
-          textAlign: TextAlign.center,
-        ),
+          const SizedBox(height: 6),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: onlineMachines
+                  .map(
+                    (m) => Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: _buildMachineChip(m, isOnline: true),
+                    ),
+                  )
+                  .toList(),
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+        if (offlineMachines.isNotEmpty) ...[
+          Row(
+            children: [
+              const Icon(Icons.circle, color: AppColors.error, size: 10),
+              const SizedBox(width: 4),
+              Text(
+                'Offline (${offlineMachines.length})',
+                style: const TextStyle(
+                  color: AppColors.error,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: offlineMachines
+                  .map(
+                    (m) => Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: _buildMachineChip(m, isOnline: false),
+                    ),
+                  )
+                  .toList(),
+            ),
+          ),
+        ],
       ],
     );
   }
 
-  Widget _buildIotChip() {
+  Widget _buildMachineChip(MachineStatusModel m, {required bool isOnline}) {
+    final color = isOnline ? AppColors.online : AppColors.error;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: AppColors.primary.withValues(alpha: 0.3),
-          width: 1,
-        ),
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: color, width: 1),
       ),
-      child: const Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.sensors, size: 12, color: AppColors.primary),
-          SizedBox(width: 4),
-          Text(
-            'IoT',
-            style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w600,
-              color: AppColors.primary,
-            ),
-          ),
-        ],
+      child: Text(
+        m.machineNumber,
+        style: TextStyle(
+          color: color,
+          fontWeight: FontWeight.w600,
+          fontSize: 13,
+        ),
       ),
     );
   }
 }
 
-// ─── Machine Card Skeleton ────────────────────────────────────────────────────
+class _TodayMachineListSkeleton extends StatelessWidget {
+  final bool isDark;
 
-class _MachineCardSkeleton extends StatelessWidget {
-  const _MachineCardSkeleton();
+  const _TodayMachineListSkeleton({required this.isDark});
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final shimmer = isDark ? AppColors.darkBorder : AppColors.lightBorder;
 
     return Container(
+      height: 120,
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: shimmer),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(
-            height: 40,
-            decoration: BoxDecoration(
-              color: shimmer,
-              borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(10),
-                topRight: Radius.circular(10),
+      child: Row(
+        children: List.generate(
+          4,
+          (_) => Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: Container(
+              width: 56,
+              height: 32,
+              decoration: BoxDecoration(
+                color: shimmer,
+                borderRadius: BorderRadius.circular(20),
               ),
             ),
           ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.all(10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    height: 12,
-                    width: 80,
-                    decoration: BoxDecoration(
-                      color: shimmer,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Container(
-                    height: 10,
-                    width: 60,
-                    decoration: BoxDecoration(
-                      color: shimmer,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Container(
-                    height: 10,
-                    width: 70,
-                    decoration: BoxDecoration(
-                      color: shimmer,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 }
+
