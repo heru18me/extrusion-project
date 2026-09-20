@@ -5,6 +5,7 @@ use App\Http\Controllers\Web\CustomerController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\DisplayController;
 use App\Http\Controllers\Web\HistoryController;
+use App\Http\Controllers\Web\ParameterController;
 use App\Http\Controllers\Web\PreviewController;
 use App\Http\Controllers\Web\ProductController;
 use App\Http\Controllers\Web\SettingController;
@@ -43,8 +44,7 @@ Route::middleware(['auth', 'web.admin'])->group(function () {
     Route::get('/history/export/pdf', [HistoryController::class, 'exportPdf'])->name('history.export.pdf');
     Route::get('/history/export/excel', [HistoryController::class, 'exportExcel'])->name('history.export.excel');
 
-    // TODO: ParameterController
-    Route::get('/parameter', fn () => view('parameter.index'))->name('parameter');
+    Route::get('/parameter', [ParameterController::class, 'index'])->name('parameter');
 
     // NOTE: store/update/toggle use singular 'setting.*' names — 'settings.*' is
     // already taken by routes/api.php (api group loads after web, so it would win
