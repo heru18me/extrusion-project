@@ -52,6 +52,9 @@ class MachineStatusService
                     // Sprint 18: target production metrics
                     'target_output_per_shift' => $machine->target_output_per_shift,
                     'target_yield'            => $machine->target_yield,
+                    'rpm'                     => $machine->latestLog?->rpm,
+                    'line_speed'              => $machine->latestLog?->line_speed,
+                    'blower_hz'               => $machine->latestLog?->blower_hz,
                     'output_kg_hr'            => $machine->latestLog?->output_kg_hr,
                     'output_per_shift'        => $machine->latestLog?->output_kg_hr !== null
                         ? round($machine->latestLog->output_kg_hr * 12, 2)
