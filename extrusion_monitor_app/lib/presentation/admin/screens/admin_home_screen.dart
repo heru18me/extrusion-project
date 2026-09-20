@@ -433,42 +433,15 @@ class _OutputChartCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(
-                  'Output per Shift Hari Ini',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                    color: isDark
-                        ? AppColors.darkTextPrimary
-                        : AppColors.lightTextPrimary,
-                  ),
-                ),
-              ),
-              if (totalTarget > 0)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: (achieved ? AppColors.success : AppColors.error)
-                        .withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    '${pct.toStringAsFixed(1)}%',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: achieved ? AppColors.success : AppColors.error,
-                    ),
-                  ),
-                ),
-            ],
+          Text(
+            'Output per Shift Hari Ini',
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.bold,
+              color: isDark
+                  ? AppColors.darkTextPrimary
+                  : AppColors.lightTextPrimary,
+            ),
           ),
           const SizedBox(height: 16),
           if (totalActual == 0 && totalTarget == 0)
@@ -886,6 +859,27 @@ class _TodayMachineList extends StatelessWidget {
               Divider(
                 height: 1,
                 color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+              ),
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  _buildMiniMetric(
+                    'RPM',
+                    m.rpm != null ? m.rpm!.toStringAsFixed(1) : '—',
+                    '',
+                  ),
+                  _buildMiniMetric(
+                    'Speed',
+                    m.lineSpeed != null ? m.lineSpeed!.toStringAsFixed(1) : '—',
+                    '',
+                  ),
+                  _buildMiniMetric(
+                    'Blower',
+                    m.blower != null ? m.blower!.toStringAsFixed(1) : '—',
+                    '',
+                  ),
+                ],
               ),
               const SizedBox(height: 8),
               Row(

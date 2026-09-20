@@ -7,6 +7,9 @@ class MachineStatusModel {
   final DateTime? lastLoggedAt;
   final String? operatorName;
   final String? offNote;
+  final double? rpm;
+  final double? lineSpeed;
+  final double? blower;
   final double? outputKgHr;
   final double? outputPerShift;
   final double? targetOutputPerShift;
@@ -26,6 +29,9 @@ class MachineStatusModel {
     this.lastLoggedAt,
     this.operatorName,
     this.offNote,
+    this.rpm,
+    this.lineSpeed,
+    this.blower,
     this.outputKgHr,
     this.outputPerShift,
     this.targetOutputPerShift,
@@ -49,6 +55,13 @@ class MachineStatusModel {
           : null,
       operatorName: json['operator_name'] as String?,
       offNote: json['off_note'] as String?,
+      rpm: json['rpm'] != null ? (json['rpm'] as num).toDouble() : null,
+      lineSpeed: json['line_speed'] != null
+          ? (json['line_speed'] as num).toDouble()
+          : null,
+      blower: json['blower_hz'] != null
+          ? (json['blower_hz'] as num).toDouble()
+          : null,
       outputKgHr: json['output_kg_hr'] != null
           ? (json['output_kg_hr'] as num).toDouble()
           : null,
@@ -84,6 +97,9 @@ class MachineStatusModel {
         'last_logged_at': lastLoggedAt?.toIso8601String(),
         'operator_name': operatorName,
         'off_note': offNote,
+        'rpm': rpm,
+        'line_speed': lineSpeed,
+        'blower_hz': blower,
         'output_kg_hr': outputKgHr,
         'output_per_shift': outputPerShift,
         'target_output_per_shift': targetOutputPerShift,
