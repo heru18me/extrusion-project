@@ -740,20 +740,16 @@ class _TodayMachineList extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: onlineMachines
-                  .map(
-                    (m) => Padding(
-                      padding: const EdgeInsets.only(right: 12),
-                      child: _buildMachineCard(m, isOnline: true),
-                    ),
-                  )
-                  .toList(),
-            ),
+          Column(
+            children: onlineMachines
+                .map(
+                  (m) => Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: _buildMachineCard(m, isOnline: true),
+                  ),
+                )
+                .toList(),
           ),
-          const SizedBox(height: 12),
         ],
         if (offlineMachines.isNotEmpty) ...[
           Row(
@@ -771,18 +767,15 @@ class _TodayMachineList extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: offlineMachines
-                  .map(
-                    (m) => Padding(
-                      padding: const EdgeInsets.only(right: 12),
-                      child: _buildMachineCard(m, isOnline: false),
-                    ),
-                  )
-                  .toList(),
-            ),
+          Column(
+            children: offlineMachines
+                .map(
+                  (m) => Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: _buildMachineCard(m, isOnline: false),
+                  ),
+                )
+                .toList(),
           ),
         ],
       ],
@@ -805,7 +798,7 @@ class _TodayMachineList extends StatelessWidget {
     final statusColor = isOnline ? AppColors.online : AppColors.error;
 
     return Container(
-      width: 200,
+      width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
