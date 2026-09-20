@@ -1,7 +1,7 @@
 # CONTEXT.md — Monitoring Mesin Ekstrusi Plastik
 
 > Attach file ini setiap memulai sesi baru.
-> **Versi:** 1.5 — Updated 17 September 2026: Sprint 17 Deploy selesai. Production live @ extruvision.my.id.
+> **Versi:** 1.6 — Updated 20 September 2026: Sprint 18 selesai. Target Output/Yield/BUR metrics live di production.
 
 ---
 
@@ -37,8 +37,12 @@ git pull origin main
 php artisan migrate --force
 npm run build
 php artisan optimize
-supervisorctl restart extrusion-queue:* extrusion-reverb
+sudo supervisorctl restart extrusion-queue:* extrusion-reverb
 ```
+
+> **Note:** `supervisorctl` perlu `sudo` di VPS BizNet GIO.
+> **Note:** Jika `git pull` error `dubious ownership`, jalankan:
+> `git config --global --add safe.directory /var/www/extrusion-project`
 
 ---
 
@@ -110,6 +114,18 @@ double? hitungBUR(double width, double? stabilizerSize, double dieHeadSize) {
   if (effectiveSize <= 0) return null;
   return (width / effectiveSize) * 0.6368;
 }
+
+// Sprint 18 — Target Metrics (client-side only, NOT stored in DB)
+double? hitungOutputPerShift(double? outputKgHr) {
+  // 1 shift = 12 jam
+  return outputKgHr != null ? outputKgHr * 12 : null;
+}
+
+// Evaluasi target (semua: aktual >= target → OK)
+// Target output/shift → dari machines.target_output_per_shift (admin set)
+// Target yield        → dari machines.target_yield (admin set)
+// Target BUR min      → dari products.target_bur_min (admin set)
+// Auto-suggest target_bur_min: HDPE → 3.3, LDPE → 1.5 (frontend only)
 ```
 
 ---
@@ -133,7 +149,7 @@ double? hitungBUR(double width, double? stabilizerSize, double dieHeadSize) {
 > `position` dan `department` ditampilkan di app setelah login.
 > Admin (Engineer) login dengan operator_number juga — tidak ada email.
 
-### Tabel: `customers` *(baru)*
+### Tabel: `customers`
 
 | Kolom     | Type    | Keterangan |
 | --------- | ------- | ---------- |
@@ -143,16 +159,18 @@ double? hitungBUR(double width, double? stabilizerSize, double dieHeadSize) {
 
 ### Tabel: `machines`
 
-| Kolom          | Type                     | Keterangan |
-| -------------- | ------------------------ | ---------- |
-| id             | PK                       | |
-| machine_number | string, unique           | A3–A22, B1R–B14, C1–C14, D1–D16 (lihat daftar lengkap di atas) |
-| max_rpm        | float                    | default 0 |
-| max_line_speed | float                    | default 0 |
-| max_blower_hz  | float                    | default 0 |
-| die_head_size  | float                    | dari data heater CSV (mm) |
-| is_active      | boolean                  | false untuk A6, C4 (dismantled) |
-| input_mode     | enum: 'manual','iot'     | default 'manual' |
+| Kolom                   | Type                     | Keterangan |
+| ----------------------- | ------------------------ | ---------- |
+| id                      | PK                       | |
+| machine_number          | string, unique           | A3–A22, B1R–B14, C1–C14, D1–D16 |
+| max_rpm                 | float                    | default 0 |
+| max_line_speed          | float                    | default 0 |
+| max_blower_hz           | float                    | default 0 |
+| die_head_size           | float                    | dari data heater CSV (mm) |
+| is_active               | boolean                  | false untuk A6, C4 (dismantled) |
+| input_mode              | enum: 'manual','iot'     | default 'manual' |
+| target_output_per_shift | float, nullable          | target output kg/shift — 1 shift = 12 jam (Sprint 18) |
+| target_yield            | float, nullable          | target yield value (Sprint 18) |
 
 ### Tabel: `heater_configs`
 
@@ -275,6 +293,7 @@ A22 (300mm):
 | width           | float             | mm |
 | length_per_roll | float, nullable   | M/roll — referensi saja, bukan kalkulasi |
 | plastic_type    | string            | default 'PE' |
+| target_bur_min  | float, nullable   | minimum BUR target — HDPE→3.3, LDPE→1.5 (Sprint 18) |
 | is_active       | boolean           | default true |
 
 > **History revision:** saat revision berubah → insert row baru, set row lama `is_active = false`.
@@ -394,8 +413,8 @@ PATCH /api/v1/customers/{id}/toggle [admin]
 
 ### Machines
 ```
-GET    /api/v1/machines
-GET    /api/v1/machines/status       ← SEBELUM {id}
+GET    /api/v1/machines                          → includes target_output_per_shift, target_yield
+GET    /api/v1/machines/status                   ← SEBELUM {id}
 GET    /api/v1/machines/{id}
 GET    /api/v1/machines/{id}/heaters
 POST   /api/v1/machines
@@ -413,7 +432,7 @@ GET  /api/v1/iot/readings/latest/{machine_id}  [operator|admin]
 
 ### Products
 ```
-GET    /api/v1/products                        [operator|admin] → semua aktif
+GET    /api/v1/products                        [operator|admin] → includes target_bur_min
 GET    /api/v1/products?customer_id={id}       [operator|admin] → filter by customer
 POST   /api/v1/products                        [admin]
 PUT    /api/v1/products/{id}                   [admin]
@@ -454,6 +473,19 @@ GET /display/{token}    [public]
 ---
 
 ## ✅ Validation Rules
+
+### `StoreMachineRequest` / `UpdateMachineRequest`
+```php
+// Sprint 18 — tambahan
+'target_output_per_shift' => 'nullable|numeric|min:0',
+'target_yield'            => 'nullable|numeric|min:0',
+```
+
+### `StoreProductRequest` / `UpdateProductRequest`
+```php
+// Sprint 18 — tambahan
+'target_bur_min' => 'nullable|numeric|min:0',
+```
 
 ### `StoreLogRequest`
 ```php
@@ -542,6 +574,7 @@ Fallback: polling 5 detik
 - Primary color: #1565C0
 - Font: Roboto
 - 3 button sizes: Small (h=36), Medium (h=44), Large (h=56)
+- Target metrics badge: OK (hijau) / Low (merah) — pill style
 
 ---
 

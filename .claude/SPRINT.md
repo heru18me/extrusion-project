@@ -1,5 +1,5 @@
 # SPRINT.md — Urutan Pengerjaan
-> **Versi 2.1** — Updated 17 September 2026. Sprint 17 Deploy selesai. Production live di extruvision.my.id.
+> **Versi 2.2** — Updated 20 September 2026. Sprint 18 Target Metrics selesai. Production live di extruvision.my.id.
 > Selesaikan satu sprint sebelum lanjut ke berikutnya.
 
 ---
@@ -12,7 +12,7 @@ Fase 2: Flutter App    (Sprint 7–10)   ✅ Done
 Fase 3: Web Dashboard  (Sprint 11–14)  ✅ Done
 Fase 4: IoT            (Sprint 15–16)  ✅ Done
 Fase 5: Deploy         (Sprint 17)     ✅ Done
-Fase 6: New Metrics    (Sprint 18)     ⏳ Next
+Fase 6: New Metrics    (Sprint 18)     ✅ Done
 ```
 
 ---
@@ -177,60 +177,64 @@ Domain: `extruvision.my.id` — Rp 55,500/tahun (BizNet GIO Domain)
 - [x] SSH key setup (`extruvision-key.pem`, user: `gunawan`)
 
 #### Phase 2 — Install Stack ✅
-- [x] PHP 8.3.33 + semua extensions (mysql, mbstring, xml, curl, zip, bcmath, gd, intl, opcache)
+- [x] PHP 8.3.33 + semua extensions
 - [x] MySQL 8.0.46 — DB: `extrusion_monitor`, user: `extrusion_user`
 - [x] Nginx 1.18.0 + WebSocket proxy `/app` → `127.0.0.1:6001`
 - [x] Node.js 20.20.2 + Composer 2.10.3
 
 #### Phase 3 — Deploy Laravel ✅
 - [x] Clone repo: `/var/www/extrusion-project/extrusion-monitor`
-- [x] `composer install --no-dev` → 107 packages
-- [x] `.env` production (APP_ENV=production, APP_DEBUG=false, Reverb, Sanctum)
 - [x] `php artisan migrate --force` → 19 migrations
 - [x] `php artisan db:seed --force` → 51 users, 62 machines, 1241 logs
-- [x] `npm run build` (CSS 62KB, JS 91KB) + `php artisan storage:link`
-- [x] `php artisan optimize`
+- [x] `npm run build` + `php artisan optimize`
 
-#### Phase 4 — Supervisor ✅
-- [x] `extrusion-queue` (numprocs=2) — RUNNING
-- [x] `extrusion-reverb` — RUNNING
-- [x] Config: `/etc/supervisor/conf.d/extrusion.conf`
-
-#### Phase 5 — SSL ✅
-- [x] Let's Encrypt via Certbot — expires Dec 15 2026, auto-renew aktif
-- [x] HTTPS `https://extruvision.my.id` + `www` → redirect ke non-www
-
-#### Phase 6 — Connectivity Test ✅
-- [x] Web dashboard accessible: `https://extruvision.my.id` (login 4088/ext123)
-- [x] API login test via curl → token returned ✅
-- [x] Flutter APK installed → 42 ONLINE / 18 OFFLINE / 60 Total mesin ✅
-- [x] Flutter timeout disesuaikan 5s → 30s untuk koneksi Malaysia–West Java
+#### Phase 4–6 — Supervisor + SSL + Connectivity ✅
+- [x] Supervisor: extrusion-queue (numprocs=2) + extrusion-reverb — RUNNING
+- [x] Let's Encrypt SSL — expires Dec 15 2026, auto-renew
+- [x] Flutter APK verified → 42 ONLINE / 18 OFFLINE / 60 Total mesin ✅
 
 ---
 
-## FASE 6 — New Metrics ⏳ Next
+## FASE 6 — New Metrics ✅ Done
 
-### Sprint 18 — Target Output, Yield & BUR
-Tambah 5 metrik baru di Flutter OperatorHomeScreen dan Web Dashboard.
+### Sprint 18 ✅ — Target Output, Yield & BUR (20 September 2026)
 
-#### Rumus Baru:
-```
-Target Output per Day = die_head_size × 10  (kg/hari)
-Output per Day        = output_kg_hr × 24   (kg/hari)
-Target Yield          = dari field baru di tabel products
-Yield                 = yield_value (sudah ada di machine_logs)
-Target BUR            = dari field baru di tabel products
-```
+#### Perubahan Database:
+- `machines`: +`target_output_per_shift` (float, nullable) — target kg/shift
+- `machines`: +`target_yield` (float, nullable) — target yield value
+- `products`: +`target_bur_min` (float, nullable) — minimum BUR target
 
-#### Tasks:
-- [ ] Migration: `add_target_yield_target_bur_to_products_table`
-- [ ] Update `Product` model + `ProductController` + Form Requests
-- [ ] Update `CalculationResult` Flutter (tambah 5 field baru)
-- [ ] Update `OperatorHomeScreen` Results section (blok "Target Harian")
-- [ ] Update Web Dashboard machine card (progress bars baru)
-- [ ] Update ProductScreen web (form field baru)
-- [ ] Update ProductScreen Flutter (tampil field baru)
-- [ ] Update `API_CONTRACT.md`, `CONTEXT.md`, `FLUTTER_STATE.md`, `NAMING.md`, `UI_TEXT.md`
+#### Logika:
+- Output per Shift = `output_kg_hr × 12` (client-side, NOT stored in DB)
+- Semua target: aktual ≥ target → **OK** (hijau), aktual < target → **Low** (merah)
+- Badge style: pill (OK/Low) di web, AppColors badge di Flutter
+- `target_bur_min` auto-suggest frontend: HDPE → 3.3, LDPE → 1.5
+
+#### Tasks Selesai:
+- [x] Migration: `add_target_output_target_yield_to_machines_table`
+- [x] Migration: `add_target_bur_min_to_products_table`
+- [x] Machine model + MachineController + StoreMachineRequest + UpdateMachineRequest + formatMachine()
+- [x] Product model + ProductController + StoreProductRequest + UpdateProductRequest + formatProduct()
+- [x] Machine model: `latestLog()` HasOne relationship (latestOfMany)
+- [x] MachineStatusService: eager load `latestLog.product`, 7 new fields
+  - target_output_per_shift, target_yield (dari machines)
+  - output_kg_hr, output_per_shift (= output_kg_hr × 12), yield_value, bur_value (dari latestLog)
+  - target_bur_min (dari latestLog.product)
+- [x] Web Dashboard `dashboard/index.blade.php`: Target Produksi section, badge pill OK/Low
+- [x] Web Setting `setting/index.blade.php`: target_output_per_shift + target_yield form fields
+- [x] Web Product `product/index.blade.php`: target_bur_min field + hint HDPE/LDPE
+- [x] SettingController + Web ProductController: validation + save logic
+- [x] Flutter MachineModel: `targetOutputPerShift`, `targetYield` (nullable double)
+- [x] Flutter ProductModel: `targetBurMin` (nullable double)
+- [x] Flutter CalculationResult: `outputPerShift` (= outputKgHr × 12, client-side)
+- [x] Flutter OperatorHomeScreen: "Target Produksi" section — OK/Low badge per metric
+- [x] Flutter SettingScreen: form target per mesin + `_buildOptionalNumericField` helper
+- [x] Flutter ProductScreen: target_bur_min form + HDPE/LDPE auto-suggest logic
+
+#### Deployment Sprint 18:
+- Laravel commit: `feat(laravel): Sprint 18 — target output/yield/BUR metrics`
+- Flutter commit: `feat(flutter): Sprint 18 — target metrics display`
+- VPS: migrate + npm build + optimize + supervisorctl restart ✅
 
 ---
 
@@ -241,13 +245,16 @@ Target BUR            = dari field baru di tabel products
 3. `flutter analyze` harus pass sebelum commit Flutter
 4. Commit sebelum pindah chat baru
 5. Update DEV_LOG setiap selesai session
+6. `supervisorctl` di VPS perlu `sudo`
+7. Jika `git pull` error dubious ownership: `git config --global --add safe.directory /var/www/extrusion-project`
 
 ---
 
-## 📊 Test Count (17 September 2026)
+## 📊 Test Count (20 September 2026)
 
 ```
 Laravel : 86 tests, 231 assertions, 0 regressions
 Flutter : flutter analyze → no issues
 Deploy  : Production live @ extruvision.my.id ✅
+Sprint 18: Target Output/Yield/BUR metrics — DONE ✅
 ```

@@ -1,5 +1,5 @@
 # FLUTTER_STATE.md — Peta Riverpod Providers
-> **Versi 1.4** — Updated 17 September 2026: DioClient timeout 5s → 30s (production Malaysia–West Java latency). App label = "ExtruVision". baseUrl = https://extruvision.my.id/api/v1.
+> **Versi 1.5** — Updated 20 September 2026: Sprint 18 — MachineModel + ProductModel target fields, CalculationResult outputPerShift, OperatorHomeScreen Target Produksi section.
 
 ---
 
@@ -76,7 +76,7 @@ final lockDurationProvider = Provider<int>((ref) {
 
 ---
 
-## 👤 UserModel (updated)
+## 👤 UserModel
 
 ```dart
 class UserModel {
@@ -114,11 +114,22 @@ class MachineModel {
   final int id;
   final String machineNumber;
   final double maxRpm, maxLineSpeed, maxBlowerHz, dieHeadSize;
-  final String inputMode;       // 'manual' atau 'iot'
-  final bool isConfigured;      // true jika semua max > 0
+  final String inputMode;              // 'manual' atau 'iot'
+  final bool isConfigured;            // true jika semua max > 0
   final bool isActive;
+  // Sprint 18: target production metrics
+  final double? targetOutputPerShift; // target kg/shift (1 shift = 12 jam), nullable
+  final double? targetYield;          // target yield value, nullable
 }
 ```
+
+> **fromJson null-safe pattern (Sprint 18):**
+> ```dart
+> targetOutputPerShift: json['target_output_per_shift'] != null
+>     ? (json['target_output_per_shift'] as num).toDouble() : null,
+> targetYield: json['target_yield'] != null
+>     ? (json['target_yield'] as num).toDouble() : null,
+> ```
 
 ### `machineStatusListProvider`
 ```dart
@@ -194,7 +205,7 @@ class IotSensorNotifier extends FamilyAsyncNotifier<IotSensorModel?, int> {
 
 ---
 
-## 🏢 customer_provider.dart *(baru)*
+## 🏢 customer_provider.dart
 
 **File:** `providers/customer_provider.dart`
 
@@ -217,7 +228,7 @@ class CustomerListNotifier extends AsyncNotifier<List<CustomerModel>> {
 
 ---
 
-## 📦 product_provider.dart (updated)
+## 📦 product_provider.dart (Sprint 18 updated)
 
 **File:** `providers/product_provider.dart`
 
@@ -235,6 +246,9 @@ class ProductModel {
   final double? lengthPerRoll;
   final String plasticType;
   final bool isActive;
+  // Sprint 18: target quality metric
+  final double? targetBurMin;  // minimum BUR target, nullable
+                               // auto-suggest frontend: HDPE→3.3, LDPE→1.5
 }
 
 // Semua produk aktif
@@ -248,6 +262,12 @@ class ProductByCustomerNotifier extends FamilyAsyncNotifier<List<ProductModel>, 
   // arg = customerId
 }
 ```
+
+> **fromJson null-safe pattern (Sprint 18):**
+> ```dart
+> targetBurMin: json['target_bur_min'] != null
+>     ? (json['target_bur_min'] as num).toDouble() : null,
+> ```
 
 **Flow di form operator:**
 ```dart
@@ -263,7 +283,7 @@ ref.read(logFormProvider.notifier).setProduct(product);
 
 ---
 
-## 📝 log_form_provider.dart (updated)
+## 📝 log_form_provider.dart
 
 ```dart
 class LogFormState {
@@ -272,7 +292,7 @@ class LogFormState {
   final int? selectedShift;
   final bool machineStatus;
   final String offNote;
-  final CustomerModel? selectedCustomer;   // ← NEW
+  final CustomerModel? selectedCustomer;
   final ProductModel? selectedProduct;
   final double? rpm;
   final double? lineSpeed;
@@ -291,7 +311,7 @@ void setOperator(UserModel operator)
 void setShift(int shift)
 void setMachineStatus(bool status)
 void setOffNote(String note)
-void setCustomer(CustomerModel customer)   // ← NEW — also clears selectedProduct
+void setCustomer(CustomerModel customer)   // also clears selectedProduct
 void setProduct(ProductModel product)
 void setRpm(double? value)
 void setLineSpeed(double? value)
@@ -309,7 +329,7 @@ final logFormProvider = StateNotifierProvider<LogFormNotifier, LogFormState>
 
 ---
 
-## 🔢 calculation_provider.dart
+## 🔢 calculation_provider.dart (Sprint 18 updated)
 
 ```dart
 class CalculationResult {
@@ -319,6 +339,9 @@ class CalculationResult {
   final double? outputKgHr;
   final double? yieldValue;
   final double? burValue;
+  // Sprint 18: derived client-side only — NOT stored in DB, NOT sent to API
+  final double? outputPerShift;  // = outputKgHr × 12 (kg/shift, 1 shift = 12 jam)
+                                 // null when outputKgHr is null
   final bool hasError;
   final String? errorMessage;
 }
@@ -327,8 +350,44 @@ final calculationProvider = Provider<CalculationResult>((ref) {
   final form = ref.watch(logFormProvider);
   final machine = form.selectedMachine;
   return CalculationUtils.calculate(form, machine);
+  // outputPerShift computed inside CalculationUtils.calculate()
 });
 ```
+
+---
+
+## 🎯 Target Metrics — Sprint 18
+
+**Source data untuk Target Produksi section di OperatorHomeScreen:**
+
+```dart
+// Dari form state — accessed in OperatorHomeScreen build()
+final form = ref.watch(logFormProvider);
+final calc = ref.watch(calculationProvider);
+
+final targetOutputPerShift = form.selectedMachine?.targetOutputPerShift;
+final targetYield          = form.selectedMachine?.targetYield;
+final targetBurMin         = form.selectedProduct?.targetBurMin;
+
+// Display logic
+final hasAnyTarget = targetOutputPerShift != null ||
+                     targetYield != null ||
+                     targetBurMin != null;
+
+// Evaluation (semua: >= = OK, < = Low)
+// Output/Shift: calc.outputPerShift vs targetOutputPerShift
+// Yield:        calc.yieldValue     vs targetYield
+// BUR:          calc.burValue       vs targetBurMin
+```
+
+**Badge style di Flutter:**
+- OK → `AppColors.success` background (0.12 opacity) + text
+- Low → `AppColors.error` background (0.12 opacity) + text
+- Dark mode: 0.2 opacity (pakai `isDark` param, konsisten dengan file)
+
+**Badge style di Web Dashboard:**
+- OK → `bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400`
+- Low → `bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400`
 
 ---
 
@@ -387,6 +446,7 @@ machineListProvider
 
 logFormProvider
     └── calculationProvider (watch)
+          └── outputPerShift = outputKgHr × 12  ← Sprint 18
     └── applyIotData() ← called via ref.listen(iotSensorProvider)
     └── setCustomer() → clears selectedProduct
 
@@ -410,3 +470,15 @@ connectivityProvider
 9. **DioClient timeout = 30 detik** (`connectTimeout` + `receiveTimeout`) — disesuaikan untuk latency Malaysia→West Java (VPS BizNet GIO). Jangan turunkan ke 5 detik.
 10. **baseUrl production** = `https://extruvision.my.id/api/v1` (di `lib/core/constants/api_endpoints.dart`)
 11. **App label** = `"ExtruVision"` (di `android/app/src/main/AndroidManifest.xml`)
+12. **Sprint 18:** `outputPerShift` adalah computed field HANYA di client — tidak ada di DB dan tidak dikirim ke API
+13. **Sprint 18:** `fromJson` nullable float pattern yang benar:
+    ```dart
+    // BENAR — null check dulu sebelum cast
+    json['field'] != null ? (json['field'] as num).toDouble() : null
+    // SALAH — operator precedence bug
+    (json['field'] ?? 0.0 as num).toDouble()
+    ```
+14. **Sprint 18:** Auto-suggest `target_bur_min` di ProductScreen:
+    - Hanya auto-fill jika field kosong
+    - Exact match: `toUpperCase() == 'HDPE'` → 3.3, `== 'LDPE'` → 1.5
+    - Tidak override jika user sudah isi manual atau edit existing product
