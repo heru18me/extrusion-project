@@ -879,29 +879,23 @@ class _TodayMachineList extends StatelessWidget {
                     m.blower != null ? m.blower!.toStringAsFixed(1) : '—',
                     '',
                   ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
                   _buildMiniMetric(
                     'Output',
                     m.outputKgHr!.toStringAsFixed(1),
                     'kg/hr',
                   ),
-                  if (m.yieldValue != null)
-                    _buildMiniMetric(
-                      'Yield',
-                      m.yieldValue!.toStringAsFixed(3),
-                      '',
-                    ),
-                  if (m.burValue != null)
-                    _buildMiniMetric(
-                      'BUR',
-                      m.burValue!.toStringAsFixed(2),
-                      '',
-                    ),
+                  _buildMiniMetric(
+                    'Yield',
+                    m.yieldValue != null
+                        ? m.yieldValue!.toStringAsFixed(3)
+                        : '—',
+                    '',
+                  ),
+                  _buildMiniMetric(
+                    'BUR',
+                    m.burValue != null ? m.burValue!.toStringAsFixed(2) : '—',
+                    '',
+                  ),
                 ],
               ),
             ],
