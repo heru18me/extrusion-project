@@ -414,6 +414,13 @@ class _OutputChartCard extends StatelessWidget {
         .where((m) => m.targetOutputPerShift != null)
         .fold(0.0, (sum, m) => sum + m.targetOutputPerShift!);
 
+    final todayOnlineCount =
+        todayMachines.where((m) => m.machineStatus == true).length;
+
+    final pct =
+        totalTarget > 0 ? (totalActual / totalTarget * 100).clamp(0, 100) : 0.0;
+    final achieved = pct >= 100;
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -426,15 +433,42 @@ class _OutputChartCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Output per Shift Hari Ini',
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.bold,
-              color: isDark
-                  ? AppColors.darkTextPrimary
-                  : AppColors.lightTextPrimary,
-            ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text(
+                  'Output per Shift Hari Ini',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                    color: isDark
+                        ? AppColors.darkTextPrimary
+                        : AppColors.lightTextPrimary,
+                  ),
+                ),
+              ),
+              if (totalTarget > 0)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: (achieved ? AppColors.success : AppColors.error)
+                        .withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    '${pct.toStringAsFixed(1)}%',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: achieved ? AppColors.success : AppColors.error,
+                    ),
+                  ),
+                ),
+            ],
           ),
           const SizedBox(height: 16),
           if (totalActual == 0 && totalTarget == 0)
@@ -456,7 +490,31 @@ class _OutputChartCard extends StatelessWidget {
                       : AppColors.lightTextSecondary,
                 ),
               ),
+            ] else ...[
+              const SizedBox(height: 12),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: (totalActual / totalTarget).clamp(0.0, 1.0),
+                  minHeight: 8,
+                  backgroundColor:
+                      isDark ? AppColors.darkSurfaceVariant : Colors.grey.shade200,
+                  valueColor: AlwaysStoppedAnimation(
+                    achieved ? AppColors.success : AppColors.primary,
+                  ),
+                ),
+              ),
             ],
+            const SizedBox(height: 10),
+            Text(
+              '$todayOnlineCount mesin online hari ini',
+              style: TextStyle(
+                fontSize: 11,
+                color: isDark
+                    ? AppColors.darkTextSecondary
+                    : AppColors.lightTextSecondary,
+              ),
+            ),
           ],
         ],
       ),
@@ -544,9 +602,13 @@ class _OutputChartCard extends StatelessWidget {
             barRods: [
               BarChartRodData(
                 toY: totalActual,
-                color: AppColors.primary,
-                width: 36,
-                borderRadius: BorderRadius.circular(6),
+                gradient: LinearGradient(
+                  begin: Alignment.bottomCenter,
+                  end: Alignment.topCenter,
+                  colors: [Colors.blue.shade700, Colors.blue.shade400],
+                ),
+                width: 40,
+                borderRadius: BorderRadius.circular(8),
               ),
             ],
           ),
@@ -556,9 +618,13 @@ class _OutputChartCard extends StatelessWidget {
             barRods: [
               BarChartRodData(
                 toY: totalTarget,
-                color: AppColors.success,
-                width: 36,
-                borderRadius: BorderRadius.circular(6),
+                gradient: LinearGradient(
+                  begin: Alignment.bottomCenter,
+                  end: Alignment.topCenter,
+                  colors: [Colors.green.shade700, Colors.green.shade400],
+                ),
+                width: 40,
+                borderRadius: BorderRadius.circular(8),
               ),
             ],
           ),
@@ -578,7 +644,7 @@ class _OutputChartCardSkeleton extends StatelessWidget {
     final shimmer = isDark ? AppColors.darkBorder : AppColors.lightBorder;
 
     return Container(
-      height: 244,
+      height: 280,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
@@ -680,8 +746,8 @@ class _TodayMachineList extends StatelessWidget {
               children: onlineMachines
                   .map(
                     (m) => Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: _buildMachineChip(m, isOnline: true),
+                      padding: const EdgeInsets.only(right: 12),
+                      child: _buildMachineCard(m, isOnline: true),
                     ),
                   )
                   .toList(),
@@ -711,8 +777,8 @@ class _TodayMachineList extends StatelessWidget {
               children: offlineMachines
                   .map(
                     (m) => Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: _buildMachineChip(m, isOnline: false),
+                      padding: const EdgeInsets.only(right: 12),
+                      child: _buildMachineCard(m, isOnline: false),
                     ),
                   )
                   .toList(),
@@ -723,23 +789,164 @@ class _TodayMachineList extends StatelessWidget {
     );
   }
 
-  Widget _buildMachineChip(MachineStatusModel m, {required bool isOnline}) {
-    final color = isOnline ? AppColors.online : AppColors.error;
+  Widget _buildMachineCard(MachineStatusModel m, {required bool isOnline}) {
+    String? productLabel;
+    if (m.productName != null) {
+      final parts = [m.productName!];
+      if (m.productThickness != null) {
+        parts.add('${m.productThickness!.toStringAsFixed(0)}µm');
+      }
+      if (m.productWidth != null) {
+        parts.add('${m.productWidth!.toStringAsFixed(0)}mm');
+      }
+      productLabel = parts.join(' · ');
+    }
+
+    final statusColor = isOnline ? AppColors.online : AppColors.error;
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      width: 200,
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color, width: 1),
-      ),
-      child: Text(
-        m.machineNumber,
-        style: TextStyle(
-          color: color,
-          fontWeight: FontWeight.w600,
-          fontSize: 13,
+        color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: isOnline
+              ? AppColors.online.withValues(alpha: 0.4)
+              : (isDark ? AppColors.darkBorder : Colors.grey.shade300),
+          width: 1.5,
         ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.06),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                m.machineNumber,
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                  color: statusColor,
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 6,
+                  vertical: 2,
+                ),
+                decoration: BoxDecoration(
+                  color: statusColor.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  isOnline ? 'Online' : 'Offline',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    color: statusColor,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (isOnline) ...[
+            const SizedBox(height: 6),
+            if (m.customerName != null)
+              Text(
+                m.customerName!,
+                style: TextStyle(
+                  fontSize: 11,
+                  color: isDark
+                      ? AppColors.darkTextSecondary
+                      : AppColors.lightTextSecondary,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            if (productLabel != null) ...[
+              const SizedBox(height: 2),
+              Text(
+                productLabel,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
+                  color: isDark
+                      ? AppColors.darkTextPrimary
+                      : AppColors.lightTextPrimary,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+            if (m.outputKgHr != null) ...[
+              const SizedBox(height: 8),
+              Divider(
+                height: 1,
+                color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+              ),
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  _buildMiniMetric(
+                    'Output',
+                    m.outputKgHr!.toStringAsFixed(1),
+                    'kg/hr',
+                  ),
+                  if (m.yieldValue != null)
+                    _buildMiniMetric(
+                      'Yield',
+                      m.yieldValue!.toStringAsFixed(3),
+                      '',
+                    ),
+                  if (m.burValue != null)
+                    _buildMiniMetric(
+                      'BUR',
+                      m.burValue!.toStringAsFixed(2),
+                      '',
+                    ),
+                ],
+              ),
+            ],
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMiniMetric(String label, String value, String unit) {
+    return Column(
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 9,
+            color: isDark
+                ? AppColors.darkTextSecondary
+                : AppColors.lightTextSecondary,
+          ),
+        ),
+        Text(
+          unit.isNotEmpty ? '$value\n$unit' : value,
+          style: const TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.bold,
+            color: AppColors.primary,
+            height: 1.2,
+          ),
+          textAlign: TextAlign.center,
+        ),
+      ],
     );
   }
 }

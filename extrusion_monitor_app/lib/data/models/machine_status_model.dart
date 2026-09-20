@@ -11,6 +11,12 @@ class MachineStatusModel {
   final double? outputPerShift;
   final double? targetOutputPerShift;
   final String? lastLoggedDate;
+  final String? customerName;
+  final String? productName;
+  final double? productThickness;
+  final double? productWidth;
+  final double? yieldValue;
+  final double? burValue;
 
   const MachineStatusModel({
     required this.machineId,
@@ -24,6 +30,12 @@ class MachineStatusModel {
     this.outputPerShift,
     this.targetOutputPerShift,
     this.lastLoggedDate,
+    this.customerName,
+    this.productName,
+    this.productThickness,
+    this.productWidth,
+    this.yieldValue,
+    this.burValue,
   });
 
   factory MachineStatusModel.fromJson(Map<String, dynamic> json) {
@@ -47,6 +59,20 @@ class MachineStatusModel {
           ? (json['target_output_per_shift'] as num).toDouble()
           : null,
       lastLoggedDate: json['last_logged_date'] as String?,
+      customerName: json['customer_name'] as String?,
+      productName: json['product_name'] as String?,
+      productThickness: json['product_thickness'] != null
+          ? (json['product_thickness'] as num).toDouble()
+          : null,
+      productWidth: json['product_width'] != null
+          ? (json['product_width'] as num).toDouble()
+          : null,
+      yieldValue: json['yield_value'] != null
+          ? (json['yield_value'] as num).toDouble()
+          : null,
+      burValue: json['bur_value'] != null
+          ? (json['bur_value'] as num).toDouble()
+          : null,
     );
   }
 
@@ -62,6 +88,12 @@ class MachineStatusModel {
         'output_per_shift': outputPerShift,
         'target_output_per_shift': targetOutputPerShift,
         'last_logged_date': lastLoggedDate,
+        'customer_name': customerName,
+        'product_name': productName,
+        'product_thickness': productThickness,
+        'product_width': productWidth,
+        'yield_value': yieldValue,
+        'bur_value': burValue,
       };
 
   @override
