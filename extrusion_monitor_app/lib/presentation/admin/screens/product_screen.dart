@@ -700,6 +700,7 @@ class _ProductFormSheetState extends ConsumerState<_ProductFormSheet> {
   late final TextEditingController _widthCtrl;
   late final TextEditingController _lengthCtrl;
   late final TextEditingController _plasticTypeCtrl;
+  late final TextEditingController _targetBurMinCtrl;
   bool _isLoading = false;
   Map<String, String> _fieldErrors = {};
 
@@ -729,6 +730,9 @@ class _ProductFormSheetState extends ConsumerState<_ProductFormSheet> {
           : '',
     );
     _plasticTypeCtrl = TextEditingController(text: p?.plasticType ?? 'PE');
+    _targetBurMinCtrl = TextEditingController(
+      text: p?.targetBurMin != null ? p!.targetBurMin!.toString() : '',
+    );
   }
 
   @override
@@ -741,6 +745,7 @@ class _ProductFormSheetState extends ConsumerState<_ProductFormSheet> {
     _widthCtrl.dispose();
     _lengthCtrl.dispose();
     _plasticTypeCtrl.dispose();
+    _targetBurMinCtrl.dispose();
     super.dispose();
   }
 
@@ -865,6 +870,27 @@ class _ProductFormSheetState extends ConsumerState<_ProductFormSheet> {
                   label: 'Plastic type',
                   hint: 'e.g. PE, PP',
                   errorKey: 'plastic_type',
+                  onChanged: _onPlasticTypeChanged,
+                ),
+                const SizedBox(height: 16),
+                const Divider(),
+                const SizedBox(height: 8),
+                Text(
+                  'Target Kualitas',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.grey.shade600,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                _buildOptionalNumericField(
+                  controller: _targetBurMinCtrl,
+                  label: 'Target BUR Min',
+                  hint: 'HDPE → 3.3  ·  LDPE → 1.5',
+                  helperText:
+                      'Auto-suggest berdasar tipe plastik. Kosongkan jika belum ditentukan.',
+                  errorKey: 'target_bur_min',
                 ),
                 const SizedBox(height: 24),
                 Row(
@@ -911,6 +937,7 @@ class _ProductFormSheetState extends ConsumerState<_ProductFormSheet> {
     required String hint,
     required String errorKey,
     bool required = true,
+    void Function(String)? onChanged,
   }) {
     return TextFormField(
       controller: controller,
@@ -925,12 +952,56 @@ class _ProductFormSheetState extends ConsumerState<_ProductFormSheet> {
               ? 'This field is required'
               : null
           : null,
+      onChanged: (value) {
+        if (_fieldErrors.containsKey(errorKey)) {
+          setState(() => _fieldErrors.remove(errorKey));
+        }
+        onChanged?.call(value);
+      },
+    );
+  }
+
+  Widget _buildOptionalNumericField({
+    required TextEditingController controller,
+    required String label,
+    required String hint,
+    String? helperText,
+    required String errorKey,
+  }) {
+    return TextFormField(
+      controller: controller,
+      decoration: InputDecoration(
+        labelText: label,
+        hintText: hint,
+        helperText: helperText,
+        border: const OutlineInputBorder(),
+        errorText: _fieldErrors[errorKey],
+      ),
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      validator: (v) {
+        if (v == null || v.trim().isEmpty) return null;
+        final parsed = double.tryParse(v.trim());
+        if (parsed == null) return 'Masukkan angka yang valid';
+        if (parsed <= 0) return 'Harus lebih dari 0';
+        return null;
+      },
       onChanged: (_) {
         if (_fieldErrors.containsKey(errorKey)) {
           setState(() => _fieldErrors.remove(errorKey));
         }
       },
     );
+  }
+
+  void _onPlasticTypeChanged(String value) {
+    if (_targetBurMinCtrl.text.trim().isEmpty) {
+      final pt = value.trim().toUpperCase();
+      if (pt == 'HDPE') {
+        setState(() => _targetBurMinCtrl.text = '3.3');
+      } else if (pt == 'LDPE') {
+        setState(() => _targetBurMinCtrl.text = '1.5');
+      }
+    }
   }
 
   Widget _buildNumericField({
@@ -988,6 +1059,9 @@ class _ProductFormSheetState extends ConsumerState<_ProductFormSheet> {
         'plastic_type': _plasticTypeCtrl.text.trim(),
         if (_lengthCtrl.text.trim().isNotEmpty)
           'length_per_roll': double.parse(_lengthCtrl.text.trim()),
+        'target_bur_min': _targetBurMinCtrl.text.trim().isEmpty
+            ? null
+            : double.parse(_targetBurMinCtrl.text.trim()),
       };
 
       if (_isEdit) {

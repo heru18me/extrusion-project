@@ -9,6 +9,7 @@ class CalculationResult {
   final double? speedPct;
   final double? blowerPct;
   final double? outputKgHr;
+  final double? outputPerShift;
   final double? yieldValue;
   final double? burValue;
   final bool hasError;
@@ -19,6 +20,7 @@ class CalculationResult {
     this.speedPct,
     this.blowerPct,
     this.outputKgHr,
+    this.outputPerShift,
     this.yieldValue,
     this.burValue,
     this.hasError = false,
@@ -63,6 +65,9 @@ final calculationProvider = Provider<CalculationResult>((ref) {
     );
   }
 
+  // Output per shift dihitung di sisi klien saja (kg/shift), tidak dikirim ke API
+  final double? outputPerShift = outputKgHr != null ? outputKgHr * 12 : null;
+
   // Hitung yield jika output dan RPM tersedia
   double? yieldValue;
   if (outputKgHr != null && form.rpm != null) {
@@ -87,6 +92,7 @@ final calculationProvider = Provider<CalculationResult>((ref) {
     speedPct: speedPct,
     blowerPct: blowerPct,
     outputKgHr: outputKgHr,
+    outputPerShift: outputPerShift,
     yieldValue: yieldValue,
     burValue: burValue,
   );

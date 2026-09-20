@@ -8,6 +8,8 @@ class MachineModel {
   final double dieHeadSize;
   final String inputMode; // 'manual' atau 'iot'
   final bool isActive;
+  final double? targetOutputPerShift;
+  final double? targetYield;
 
   const MachineModel({
     required this.id,
@@ -18,6 +20,8 @@ class MachineModel {
     required this.dieHeadSize,
     required this.inputMode,
     required this.isActive,
+    this.targetOutputPerShift,
+    this.targetYield,
   });
 
   factory MachineModel.fromJson(Map<String, dynamic> json) {
@@ -30,6 +34,12 @@ class MachineModel {
       dieHeadSize: (json['die_head_size'] as num).toDouble(),
       inputMode: json['input_mode'] as String,
       isActive: json['is_active'] == true || json['is_active'] == 1,
+      targetOutputPerShift: json['target_output_per_shift'] != null
+          ? (json['target_output_per_shift'] as num).toDouble()
+          : null,
+      targetYield: json['target_yield'] != null
+          ? (json['target_yield'] as num).toDouble()
+          : null,
     );
   }
 
@@ -42,6 +52,8 @@ class MachineModel {
         'die_head_size': dieHeadSize,
         'input_mode': inputMode,
         'is_active': isActive,
+        'target_output_per_shift': targetOutputPerShift,
+        'target_yield': targetYield,
       };
 
   /// Mengembalikan true jika mesin telah dikonfigurasi (semua batas maksimum dan ukuran die head > 0).

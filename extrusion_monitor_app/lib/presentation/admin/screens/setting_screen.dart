@@ -663,6 +663,8 @@ class _MachineFormSheetState extends ConsumerState<_MachineFormSheet> {
   late final TextEditingController _maxLineSpeedCtrl;
   late final TextEditingController _maxBlowerHzCtrl;
   late final TextEditingController _dieHeadSizeCtrl;
+  final TextEditingController _targetOutputController = TextEditingController();
+  final TextEditingController _targetYieldController = TextEditingController();
   late String _inputMode;
   bool _isLoading = false;
   Map<String, String> _fieldErrors = {};
@@ -689,6 +691,9 @@ class _MachineFormSheetState extends ConsumerState<_MachineFormSheet> {
     _dieHeadSizeCtrl = TextEditingController(
       text: m != null ? _numText(m.dieHeadSize) : '',
     );
+    _targetOutputController.text =
+        m?.targetOutputPerShift?.toString() ?? '';
+    _targetYieldController.text = m?.targetYield?.toString() ?? '';
     _inputMode = m?.inputMode ?? 'manual';
   }
 
@@ -699,6 +704,8 @@ class _MachineFormSheetState extends ConsumerState<_MachineFormSheet> {
     _maxLineSpeedCtrl.dispose();
     _maxBlowerHzCtrl.dispose();
     _dieHeadSizeCtrl.dispose();
+    _targetOutputController.dispose();
+    _targetYieldController.dispose();
     super.dispose();
   }
 
@@ -773,6 +780,31 @@ class _MachineFormSheetState extends ConsumerState<_MachineFormSheet> {
                   label: 'Die head size (mm)',
                   hint: 'Enter die head size',
                   errorKey: 'die_head_size',
+                ),
+                const SizedBox(height: 16),
+                const Divider(),
+                const SizedBox(height: 8),
+                Text(
+                  'Target Produksi',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.grey.shade600,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                _buildOptionalNumericField(
+                  controller: _targetOutputController,
+                  label: 'Target Output per Shift (kg)',
+                  hint: 'Kosongkan jika belum ditentukan',
+                  errorKey: 'target_output_per_shift',
+                ),
+                const SizedBox(height: 14),
+                _buildOptionalNumericField(
+                  controller: _targetYieldController,
+                  label: 'Target Yield',
+                  hint: 'Kosongkan jika belum ditentukan',
+                  errorKey: 'target_yield',
                 ),
                 const SizedBox(height: 14),
                 DropdownButtonFormField<String>(
@@ -880,6 +912,31 @@ class _MachineFormSheetState extends ConsumerState<_MachineFormSheet> {
     );
   }
 
+  Widget _buildOptionalNumericField({
+    required TextEditingController controller,
+    required String label,
+    required String hint,
+    required String errorKey,
+  }) {
+    return TextFormField(
+      controller: controller,
+      decoration: InputDecoration(
+        labelText: label,
+        hintText: hint,
+        errorText: _fieldErrors[errorKey],
+        border: const OutlineInputBorder(),
+      ),
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      validator: (v) {
+        if (v == null || v.trim().isEmpty) return null;
+        final parsed = double.tryParse(v.trim());
+        if (parsed == null) return 'Masukkan angka yang valid';
+        if (parsed <= 0) return 'Harus lebih dari 0';
+        return null;
+      },
+    );
+  }
+
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() {
@@ -896,6 +953,12 @@ class _MachineFormSheetState extends ConsumerState<_MachineFormSheet> {
         'max_blower_hz': double.parse(_maxBlowerHzCtrl.text.trim()),
         'die_head_size': double.parse(_dieHeadSizeCtrl.text.trim()),
         'input_mode': _inputMode,
+        'target_output_per_shift': _targetOutputController.text.trim().isEmpty
+            ? null
+            : double.parse(_targetOutputController.text.trim()),
+        'target_yield': _targetYieldController.text.trim().isEmpty
+            ? null
+            : double.parse(_targetYieldController.text.trim()),
       };
 
       if (_isEdit) {

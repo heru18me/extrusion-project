@@ -12,6 +12,7 @@ class ProductModel {
   final double? lengthPerRoll;
   final String plasticType;
   final bool isActive;
+  final double? targetBurMin;
 
   const ProductModel({
     required this.id,
@@ -26,6 +27,7 @@ class ProductModel {
     this.lengthPerRoll,
     required this.plasticType,
     required this.isActive,
+    this.targetBurMin,
   });
 
   factory ProductModel.fromJson(Map<String, dynamic> json) {
@@ -43,6 +45,9 @@ class ProductModel {
       lengthPerRoll: (json['length_per_roll'] as num?)?.toDouble(),
       plasticType: json['plastic_type'] as String? ?? 'PE',
       isActive: json['is_active'] == true || json['is_active'] == 1,
+      targetBurMin: json['target_bur_min'] != null
+          ? (json['target_bur_min'] as num).toDouble()
+          : null,
     );
   }
 
@@ -58,6 +63,7 @@ class ProductModel {
         'length_per_roll': lengthPerRoll,
         'plastic_type': plasticType,
         'is_active': isActive,
+        'target_bur_min': targetBurMin,
       };
 
   @override
