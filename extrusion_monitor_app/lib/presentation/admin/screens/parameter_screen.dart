@@ -212,16 +212,16 @@ class _ParameterScreenState extends ConsumerState<ParameterScreen> {
                           _buildProductCard(context, formState, isDark),
                           const SizedBox(height: 16),
 
-                          // Section D — Machine Parameters
-                          _buildParametersCard(formState, calcResult, isDark),
-                          const SizedBox(height: 16),
-
                           // Section E — Heater Zones
                           _buildHeatersCard(formState, isDark),
                           const SizedBox(height: 16),
 
+                          // Section D — Machine Parameters
+                          _buildParametersCard(formState, calcResult, isDark),
+                          const SizedBox(height: 16),
+
                           // Section F — Calculated Results
-                          _buildResultsCard(calcResult, isDark),
+                          _buildResultsCard(calcResult, formState, isDark),
                           const SizedBox(height: 24),
                         ] else
                           const SizedBox(height: 8),
@@ -1091,7 +1091,19 @@ class _ParameterScreenState extends ConsumerState<ParameterScreen> {
 
   // ─── Section F: Calculated Results ────────────────────────────────────────
 
-  Widget _buildResultsCard(CalculationResult calc, bool isDark) {
+  Widget _buildResultsCard(
+    CalculationResult calc,
+    LogFormState formState,
+    bool isDark,
+  ) {
+    final targetOutputPerShift = formState.selectedMachine?.targetOutputPerShift;
+    final targetYield = formState.selectedMachine?.targetYield;
+    final targetBurMin = formState.selectedProduct?.targetBurMin;
+
+    final hasAnyTarget = targetOutputPerShift != null ||
+        targetYield != null ||
+        targetBurMin != null;
+
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
@@ -1117,9 +1129,10 @@ class _ParameterScreenState extends ConsumerState<ParameterScreen> {
                   child: _buildResultTile(
                     'Output',
                     calc.outputKgHr != null
-                        ? '${calc.outputKgHr!.toStringAsFixed(2)} Kg/Hr'
+                        ? calc.outputKgHr!.toStringAsFixed(2)
                         : '—',
                     isDark,
+                    unit: 'Kg/Hr',
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -1154,13 +1167,134 @@ class _ParameterScreenState extends ConsumerState<ParameterScreen> {
                 ),
               ),
             ],
+            if (hasAnyTarget) ...[
+              const SizedBox(height: 8),
+              const Divider(height: 1),
+              const SizedBox(height: 8),
+              Text(
+                'Target Produksi',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: isDark
+                      ? AppColors.darkTextSecondary
+                      : AppColors.lightTextSecondary,
+                  letterSpacing: 0.3,
+                ),
+              ),
+              const SizedBox(height: 6),
+              _buildTargetRow(
+                label: 'Output/Shift',
+                actual: calc.outputPerShift,
+                target: targetOutputPerShift,
+                unit: 'kg',
+                decimals: 1,
+                isDark: isDark,
+              ),
+              _buildTargetRow(
+                label: 'Yield',
+                actual: calc.yieldValue,
+                target: targetYield,
+                unit: '',
+                decimals: 2,
+                isDark: isDark,
+              ),
+              _buildTargetRow(
+                label: 'BUR',
+                actual: calc.burValue,
+                target: targetBurMin,
+                unit: '',
+                decimals: 2,
+                isDark: isDark,
+              ),
+            ],
           ],
         ),
       ),
     );
   }
 
-  Widget _buildResultTile(String label, String value, bool isDark) {
+  Widget _buildTargetRow({
+    required String label,
+    required double? actual,
+    required double? target,
+    required String unit,
+    required int decimals,
+    required bool isDark,
+  }) {
+    if (actual == null && target == null) return const SizedBox.shrink();
+
+    final actualStr = actual != null
+        ? '${actual.toStringAsFixed(decimals)}${unit.isNotEmpty ? ' $unit' : ''}'
+        : '—';
+
+    final targetStr = target != null
+        ? '≥ ${target.toStringAsFixed(decimals)}${unit.isNotEmpty ? ' $unit' : ''}'
+        : '—';
+
+    Widget? badge;
+    if (actual != null && target != null) {
+      final achieved = actual >= target;
+      final badgeColor = achieved ? AppColors.success : AppColors.error;
+      badge = Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        decoration: BoxDecoration(
+          color: badgeColor.withValues(alpha: isDark ? 0.2 : 0.12),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Text(
+          achieved ? 'OK' : 'Low',
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            color: badgeColor,
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 110,
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                color: isDark
+                    ? AppColors.darkTextSecondary
+                    : AppColors.lightTextSecondary,
+              ),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              actualStr,
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+            ),
+          ),
+          Text(
+            targetStr,
+            style: TextStyle(
+              fontSize: 12,
+              color: isDark ? AppColors.darkTextHint : AppColors.lightTextHint,
+            ),
+          ),
+          const SizedBox(width: 8),
+          SizedBox(width: 42, child: badge ?? const SizedBox()),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildResultTile(
+    String label,
+    String value,
+    bool isDark, {
+    String? unit,
+  }) {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -1183,15 +1317,41 @@ class _ParameterScreenState extends ConsumerState<ParameterScreen> {
             ),
           ),
           const SizedBox(height: 8),
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.bold,
-              color: AppColors.primary,
+          if (unit != null)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  value,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.primary,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                Text(
+                  unit,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: isDark
+                        ? AppColors.darkTextSecondary
+                        : AppColors.lightTextSecondary,
+                  ),
+                ),
+              ],
+            )
+          else
+            Text(
+              value,
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.bold,
+                color: AppColors.primary,
+              ),
+              textAlign: TextAlign.center,
             ),
-            textAlign: TextAlign.center,
-          ),
         ],
       ),
     );

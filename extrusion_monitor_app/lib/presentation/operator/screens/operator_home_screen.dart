@@ -297,12 +297,12 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
                           _buildProductCard(context, formState, isDark),
                           const SizedBox(height: 16),
 
-                          // Form Bagian 4: Parameter Mesin
-                          _buildParametersCard(formState, calcResult, isDark),
-                          const SizedBox(height: 16),
-
                           // Form Bagian 5: Zona Heater
                           _buildHeatersCard(formState, isDark),
+                          const SizedBox(height: 16),
+
+                          // Form Bagian 4: Parameter Mesin
+                          _buildParametersCard(formState, calcResult, isDark),
                           const SizedBox(height: 16),
 
                           // Hasil Kalkulasi
@@ -1318,8 +1318,9 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
                 Expanded(
                   child: _buildResultTile(
                     'Output',
-                    calc.outputKgHr != null ? '${calc.outputKgHr} Kg/Hr' : '—',
+                    calc.outputKgHr != null ? '${calc.outputKgHr}' : '—',
                     isDark,
+                    unit: 'Kg/Hr',
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -1459,7 +1460,12 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
     );
   }
 
-  Widget _buildResultTile(String label, String value, bool isDark) {
+  Widget _buildResultTile(
+    String label,
+    String value,
+    bool isDark, {
+    String? unit,
+  }) {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -1478,15 +1484,39 @@ class _OperatorHomeScreenState extends ConsumerState<OperatorHomeScreen> {
             ),
           ),
           const SizedBox(height: 8),
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.bold,
-              color: AppColors.primary,
+          if (unit != null)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  value,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.primary,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                Text(
+                  unit,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                  ),
+                ),
+              ],
+            )
+          else
+            Text(
+              value,
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.bold,
+                color: AppColors.primary,
+              ),
+              textAlign: TextAlign.center,
             ),
-            textAlign: TextAlign.center,
-          ),
         ],
       ),
     );
