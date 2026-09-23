@@ -24,7 +24,7 @@ class HistoryController extends Controller
 
         $logs = MachineLog::filtered($filters)
             ->orderByDesc('logged_at')
-            ->paginate(50)
+            ->paginate(10)
             ->withQueryString();
 
         $machines  = Machine::where('is_active', true)->orderBy('id')->get();
