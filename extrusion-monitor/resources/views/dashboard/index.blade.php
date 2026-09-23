@@ -5,29 +5,25 @@
 @section('content')
 
     @php
-        // Start with all machines that have a target set
-        $machinesWithTarget = $machines->filter(fn ($m) => ($m->target_output_per_shift ?? 0) > 0);
+        // Only show machines that have at least 1 log in current shift
+        $loggedMachineIds = $shiftLogs->pluck('machine_id')->unique();
 
-        $chartMachines = $machinesWithTarget->map(function ($machine) use ($shiftEstimations) {
-            $estimation = $shiftEstimations[$machine->id] ?? [];
+        $chartMachines = $machines
+            ->whereIn('id', $loggedMachineIds)
+            ->map(function ($machine) use ($shiftEstimations) {
+                $estimation = $shiftEstimations[$machine->id] ?? [];
 
-            return [
-                'machine_number'   => $machine->machine_number,
-                'machine_id'       => $machine->id,
-                'estimated_output' => $estimation['estimated_output'] ?? 0,
-                'target'           => $machine->target_output_per_shift ?? 0,
-                'running_hours'    => $estimation['running_hours'] ?? 0,
-                'downtime_hours'   => $estimation['downtime_hours'] ?? 0,
-                'is_online'        => $estimation['is_online'] ?? false,
-            ];
-        })->sortBy('machine_number')->values();
-
-        // Fallback: if no machines have targets, show all with estimations
-        if ($chartMachines->isEmpty()) {
-            $chartMachines = collect($shiftEstimations)
-                ->sortBy('machine_number')
-                ->values();
-        }
+                return [
+                    'machine_number'   => $machine->machine_number,
+                    'machine_id'       => $machine->id,
+                    'estimated_output' => $estimation['estimated_output'] ?? 0,
+                    'target'           => $machine->target_output_per_shift ?? 0,
+                    'running_hours'    => $estimation['running_hours'] ?? 0,
+                    'downtime_hours'   => $estimation['downtime_hours'] ?? 0,
+                ];
+            })
+            ->sortBy('machine_number')
+            ->values();
 
         $chartLabels   = $chartMachines->pluck('machine_number')->toJson();
         $chartActual   = $chartMachines->map(fn ($e) => round($e['estimated_output'] ?? 0, 2))->toJson();
