@@ -48,6 +48,8 @@ Route::middleware(['auth', 'web.admin'])->group(function () {
     Route::get('/parameter/machine/{machine}/data', [ParameterController::class, 'machineData'])->name('parameter.machineData');
     Route::get('/parameter/products/{customer}', [ParameterController::class, 'productsByCustomer'])->name('parameter.productsByCustomer');
     Route::post('/parameter/store', [ParameterController::class, 'store'])->name('parameter.store');
+    Route::get('/parameter/{log}/edit', [ParameterController::class, 'edit'])->name('parameter.edit');
+    Route::put('/parameter/{log}', [ParameterController::class, 'update'])->name('parameter.update');
 
     // NOTE: store/update/toggle use singular 'setting.*' names — 'settings.*' is
     // already taken by routes/api.php (api group loads after web, so it would win
