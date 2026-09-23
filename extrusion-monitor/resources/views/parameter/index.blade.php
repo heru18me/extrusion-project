@@ -15,7 +15,6 @@
                 heaterValues: {},
                 isLoadingMachine: false,
                 isLoadingProducts: false,
-                isSubmitting: false,
                 rpm: '',
                 lineSpeed: '',
                 blowerHz: '',
@@ -24,10 +23,11 @@
                 // Product searchable dropdown (options load dynamically)
                 productSearch: '',
                 productOpen: false,
-                selectedProduct: { id: null, label: 'Select a customer first' },
+                productLabel: 'Select a customer first',
+                selectedProduct: null,
 
-                // Downtime quick remarks
-                offNote: '',
+                // Downtime quick remarks (multi-select, toggled)
+                selectedRemarks: [],
                 quickRemarks: [
                     'Change mesh filter',
                     'Cleaning machine',
@@ -39,8 +39,21 @@
                     'Other',
                 ],
 
-                selectRemark(remark) {
-                    this.offNote = remark;
+                toggleRemark(remark) {
+                    const idx = this.selectedRemarks.indexOf(remark);
+                    if (idx >= 0) {
+                        this.selectedRemarks.splice(idx, 1);
+                    } else {
+                        this.selectedRemarks.push(remark);
+                    }
+                },
+
+                isRemarkSelected(remark) {
+                    return this.selectedRemarks.includes(remark);
+                },
+
+                get offNoteValue() {
+                    return this.selectedRemarks.join(', ');
                 },
 
                 onMachineChange() {
@@ -60,7 +73,8 @@
                 },
 
                 onCustomerChange() {
-                    this.selectedProduct = { id: null, label: 'Select a customer first' };
+                    this.selectedProduct = null;
+                    this.productLabel = 'Select a customer first';
                     this.productSearch = '';
 
                     if (!this.customerId) {
@@ -73,7 +87,7 @@
                         .then(r => r.json())
                         .then(data => {
                             this.products = data;
-                            this.selectedProduct = { id: null, label: 'Select product' };
+                            this.productLabel = 'Select product';
                         })
                         .finally(() => this.isLoadingProducts = false);
                 },
@@ -86,7 +100,8 @@
                 },
 
                 selectProduct(product) {
-                    this.selectedProduct = { id: product.id, label: product.name };
+                    this.selectedProduct = product;
+                    this.productLabel = product.name;
                     this.productOpen = false;
                     this.productSearch = '';
                 },
@@ -107,6 +122,76 @@
                     const allZones = this.machineData.heater_groups.flatMap(g => g.zones);
 
                     return allZones.every(z => this.heaterValues[z.id] && this.heaterValues[z.id] !== '');
+                },
+
+                // Capacity bars
+                get rpmCapacity() {
+                    if (!this.machineData || this.machineData.max_rpm <= 0 || !this.rpm) return null;
+                    return Math.min((parseFloat(this.rpm) / this.machineData.max_rpm) * 100, 100);
+                },
+                get speedCapacity() {
+                    if (!this.machineData || this.machineData.max_line_speed <= 0 || !this.lineSpeed) return null;
+                    return Math.min((parseFloat(this.lineSpeed) / this.machineData.max_line_speed) * 100, 100);
+                },
+                get blowerCapacity() {
+                    if (!this.machineData || this.machineData.max_blower_hz <= 0 || !this.blowerHz) return null;
+                    return Math.min((parseFloat(this.blowerHz) / this.machineData.max_blower_hz) * 100, 100);
+                },
+
+                capacityColor(pct) {
+                    if (pct === null) return 'bg-gray-200 dark:bg-gray-600';
+                    if (pct >= 90) return 'bg-red-500';
+                    if (pct >= 70) return 'bg-yellow-500';
+                    return 'bg-green-500';
+                },
+
+                // Calculated Results
+                get calcOutput() {
+                    if (!this.selectedProduct || !this.lineSpeed) return null;
+                    const layer = this.selectedProduct.layer;
+                    const density = this.selectedProduct.density;
+                    const thickness = this.selectedProduct.thickness;
+                    const width = this.selectedProduct.width;
+                    const speed = parseFloat(this.lineSpeed);
+                    if (!layer || !density || !thickness || !width || speed <= 0) return null;
+                    return (layer * density * thickness * width * 60 * speed) / 1000000;
+                },
+
+                get calcYield() {
+                    if (!this.calcOutput || !this.rpm || parseFloat(this.rpm) <= 0) return null;
+                    return this.calcOutput / parseFloat(this.rpm);
+                },
+
+                get calcBUR() {
+                    if (!this.selectedProduct) return null;
+                    const width = this.selectedProduct.width;
+                    const stabilizer = parseFloat(this.stabilizerSize) || 0;
+                    const dieHead = this.machineData?.die_head_size || 0;
+                    const effectiveSize = stabilizer > 0 ? stabilizer : dieHead;
+                    if (effectiveSize <= 0 || !width) return null;
+                    return (width / effectiveSize) * 0.6368;
+                },
+
+                get calcOutputPerShift() {
+                    if (!this.calcOutput) return null;
+                    return this.calcOutput * 12;
+                },
+
+                get targetOutputPerShift() {
+                    return this.machineData?.target_output_per_shift ?? null;
+                },
+
+                get targetYield() {
+                    return this.machineData?.target_yield ?? null;
+                },
+
+                get targetBUR() {
+                    return this.selectedProduct?.target_bur_min ?? null;
+                },
+
+                targetStatus(actual, target, isMin = true) {
+                    if (actual === null || target === null || target <= 0) return null;
+                    return isMin ? actual >= target : actual <= target;
                 },
             }));
 
@@ -141,11 +226,11 @@
         });
     </script>
 
-    <div class="max-w-lg mx-auto px-4 py-6">
+    <div class="max-w-5xl mx-auto px-4 py-6">
 
         <div class="mb-6">
             <h1 class="text-lg font-semibold text-gray-800 dark:text-gray-100">Parameter Input</h1>
-            <p class="text-sm text-gray-400 dark:text-gray-500">Input parameter mesin secara manual</p>
+            <p class="text-sm text-gray-400 dark:text-gray-500">Input machine parameters manually</p>
         </div>
 
         @if (session('success'))
@@ -174,6 +259,11 @@
             <form action="{{ route('parameter.store') }}" method="POST">
                 @csrf
 
+                <div class="lg:grid lg:grid-cols-2 lg:gap-6 items-start">
+
+                    {{-- LEFT COLUMN --}}
+                    <div class="space-y-4">
+
                 {{-- SECTION 1: Machine Setup --}}
                 <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-4 mb-4">
                     <div class="flex items-center gap-2 mb-4">
@@ -191,7 +281,7 @@
                             options: {{ \Illuminate\Support\Js::from($machines->map(fn ($m) => ['id' => $m->id, 'label' => $m->machine_number])) }}
                         })"
                         class="relative mb-3">
-                        <input type="hidden" :name="inputName" :value="selected.id ?? ''">
+                        <input type="hidden" name="machine_id" :value="selected.id ?? ''">
 
                         <button type="button" @click="open = !open"
                             class="w-full flex items-center justify-between border border-gray-200 dark:border-gray-600
@@ -243,7 +333,7 @@
                             options: {{ \Illuminate\Support\Js::from($users->map(fn ($u) => ['id' => $u->id, 'label' => $u->name . ' (' . $u->operator_number . ')'])) }}
                         })"
                         class="relative mb-3">
-                        <input type="hidden" :name="inputName" :value="selected.id ?? ''">
+                        <input type="hidden" name="operator_id" :value="selected.id ?? ''">
 
                         <button type="button" @click="open = !open"
                             class="w-full flex items-center justify-between border border-gray-200 dark:border-gray-600
@@ -331,8 +421,8 @@
 
                         <div class="flex flex-wrap gap-2 mb-3">
                             <template x-for="remark in quickRemarks" :key="remark">
-                                <button type="button" @click="selectRemark(remark)"
-                                    :class="offNote === remark
+                                <button type="button" @click="toggleRemark(remark)"
+                                    :class="isRemarkSelected(remark)
                                         ? 'bg-blue-700 text-white border-blue-700 dark:bg-blue-600 dark:border-blue-600'
                                         : 'bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-600 hover:border-blue-400'"
                                     class="px-3 py-1.5 text-xs rounded-full border transition-colors duration-150 font-medium">
@@ -341,8 +431,9 @@
                             </template>
                         </div>
 
-                        <textarea name="off_note" x-model="offNote" rows="3"
+                        <textarea name="off_note" :value="offNoteValue" rows="3"
                             :required="!machineStatus"
+                            @input="selectedRemarks = $event.target.value ? [$event.target.value] : []"
                             placeholder="Describe why the machine is stopped"
                             class="w-full border border-gray-200 dark:border-gray-600 rounded-xl px-3 py-2
                                    bg-white dark:bg-gray-700 text-gray-900 dark:text-white
@@ -367,7 +458,7 @@
                             options: {{ \Illuminate\Support\Js::from($customers->map(fn ($c) => ['id' => $c->id, 'label' => $c->name])) }}
                         })"
                         class="relative mb-3">
-                        <input type="hidden" :name="inputName" :value="selected.id ?? ''">
+                        <input type="hidden" name="customer_id" :value="selected.id ?? ''">
 
                         <button type="button" @click="open = !open"
                             class="w-full flex items-center justify-between border border-gray-200 dark:border-gray-600
@@ -414,14 +505,14 @@
 
                     <label class="block text-sm text-gray-600 dark:text-gray-400 mb-1">Item name</label>
                     <div class="relative">
-                        <input type="hidden" name="product_id" :value="selectedProduct.id ?? ''">
+                        <input type="hidden" name="product_id" :value="selectedProduct?.id ?? ''">
 
                         <button type="button" @click="productOpen = !productOpen" :disabled="!customerId || isLoadingProducts"
                             class="w-full flex items-center justify-between border border-gray-200 dark:border-gray-600
                                    rounded-xl px-3 py-2 bg-white dark:bg-gray-700 text-left
                                    text-gray-900 dark:text-white focus:outline-none focus:border-blue-500 disabled:opacity-50">
-                            <span x-text="isLoadingProducts ? 'Loading...' : selectedProduct.label"
-                                  :class="selectedProduct.id ? 'text-gray-900 dark:text-white' : 'text-gray-400 dark:text-gray-500'">
+                            <span x-text="isLoadingProducts ? 'Loading...' : productLabel"
+                                  :class="selectedProduct ? 'text-gray-900 dark:text-white' : 'text-gray-400 dark:text-gray-500'">
                             </span>
                             <svg class="w-4 h-4 text-gray-400 transition-transform" :class="productOpen ? 'rotate-180' : ''"
                                  fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -446,7 +537,7 @@
                             <ul class="max-h-48 overflow-y-auto py-1">
                                 <template x-for="product in filteredProducts" :key="product.id">
                                     <li @click="selectProduct(product)"
-                                        :class="selectedProduct.id === product.id ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300' : 'text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-gray-700'"
+                                        :class="selectedProduct?.id === product.id ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300' : 'text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-gray-700'"
                                         class="px-4 py-2 text-sm cursor-pointer transition-colors">
                                         <span x-text="product.name"></span>
                                     </li>
@@ -458,7 +549,37 @@
                             </ul>
                         </div>
                     </div>
+
+                    <div x-show="selectedProduct" x-transition class="mt-3">
+                        <div class="grid grid-cols-4 gap-2 bg-gray-50 dark:bg-gray-700/50 rounded-xl p-3">
+                            <div class="text-center">
+                                <p class="text-xs text-gray-500 dark:text-gray-400">Layers</p>
+                                <p class="text-sm font-semibold text-gray-800 dark:text-white"
+                                   x-text="selectedProduct?.layer ?? '—'"></p>
+                            </div>
+                            <div class="text-center">
+                                <p class="text-xs text-gray-500 dark:text-gray-400">Density</p>
+                                <p class="text-sm font-semibold text-gray-800 dark:text-white"
+                                   x-text="selectedProduct?.density ?? '—'"></p>
+                            </div>
+                            <div class="text-center">
+                                <p class="text-xs text-gray-500 dark:text-gray-400">Thickness</p>
+                                <p class="text-sm font-semibold text-gray-800 dark:text-white"
+                                   x-text="selectedProduct ? selectedProduct.thickness + ' µm' : '—'"></p>
+                            </div>
+                            <div class="text-center">
+                                <p class="text-xs text-gray-500 dark:text-gray-400">Width</p>
+                                <p class="text-sm font-semibold text-gray-800 dark:text-white"
+                                   x-text="selectedProduct ? selectedProduct.width + ' mm' : '—'"></p>
+                            </div>
+                        </div>
+                    </div>
                 </div>
+
+                    </div>
+
+                    {{-- RIGHT COLUMN --}}
+                    <div class="space-y-4 mt-4 lg:mt-0">
 
                 {{-- SECTION 4: Heater Zones --}}
                 <div x-show="machineStatus && machineData && machineData.heater_groups.length > 0"
@@ -517,26 +638,74 @@
                         <div>
                             <label class="text-sm text-gray-600 dark:text-gray-400">RPM</label>
                             <input type="number" name="rpm" x-model="rpm" placeholder="0.0"
-                                min="0" step="0.1"
+                                min="0" step="any"
                                 class="w-full border border-gray-200 dark:border-gray-600 rounded-xl px-3 py-2 mt-1
                                        bg-white dark:bg-gray-700 text-gray-900 dark:text-white
                                        focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-colors">
+                            <template x-if="rpmCapacity !== null">
+                                <div class="mt-1">
+                                    <div class="flex justify-between text-xs text-gray-400 dark:text-gray-500 mb-1">
+                                        <span>RPM capacity</span>
+                                        <span x-text="rpmCapacity.toFixed(1) + '%'"
+                                              :class="rpmCapacity >= 90 ? 'text-red-500' : rpmCapacity >= 70 ? 'text-yellow-500' : 'text-green-600'">
+                                        </span>
+                                    </div>
+                                    <div class="h-1.5 bg-gray-200 dark:bg-gray-600 rounded-full overflow-hidden">
+                                        <div class="h-full rounded-full transition-all duration-300"
+                                             :class="capacityColor(rpmCapacity)"
+                                             :style="'width: ' + rpmCapacity + '%'">
+                                        </div>
+                                    </div>
+                                </div>
+                            </template>
                         </div>
                         <div>
                             <label class="text-sm text-gray-600 dark:text-gray-400">Line speed (m/min)</label>
                             <input type="number" name="line_speed" x-model="lineSpeed" placeholder="0.0"
-                                min="0" step="0.1"
+                                min="0" step="any"
                                 class="w-full border border-gray-200 dark:border-gray-600 rounded-xl px-3 py-2 mt-1
                                        bg-white dark:bg-gray-700 text-gray-900 dark:text-white
                                        focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-colors">
+                            <template x-if="speedCapacity !== null">
+                                <div class="mt-1">
+                                    <div class="flex justify-between text-xs text-gray-400 dark:text-gray-500 mb-1">
+                                        <span>Speed capacity</span>
+                                        <span x-text="speedCapacity.toFixed(1) + '%'"
+                                              :class="speedCapacity >= 90 ? 'text-red-500' : speedCapacity >= 70 ? 'text-yellow-500' : 'text-green-600'">
+                                        </span>
+                                    </div>
+                                    <div class="h-1.5 bg-gray-200 dark:bg-gray-600 rounded-full overflow-hidden">
+                                        <div class="h-full rounded-full transition-all duration-300"
+                                             :class="capacityColor(speedCapacity)"
+                                             :style="'width: ' + speedCapacity + '%'">
+                                        </div>
+                                    </div>
+                                </div>
+                            </template>
                         </div>
                         <div>
                             <label class="text-sm text-gray-600 dark:text-gray-400">Blower (Hz)</label>
                             <input type="number" name="blower_hz" x-model="blowerHz" placeholder="0.0"
-                                min="0" step="0.1"
+                                min="0" step="any"
                                 class="w-full border border-gray-200 dark:border-gray-600 rounded-xl px-3 py-2 mt-1
                                        bg-white dark:bg-gray-700 text-gray-900 dark:text-white
                                        focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-colors">
+                            <template x-if="blowerCapacity !== null">
+                                <div class="mt-1">
+                                    <div class="flex justify-between text-xs text-gray-400 dark:text-gray-500 mb-1">
+                                        <span>Blower capacity</span>
+                                        <span x-text="blowerCapacity.toFixed(1) + '%'"
+                                              :class="blowerCapacity >= 90 ? 'text-red-500' : blowerCapacity >= 70 ? 'text-yellow-500' : 'text-green-600'">
+                                        </span>
+                                    </div>
+                                    <div class="h-1.5 bg-gray-200 dark:bg-gray-600 rounded-full overflow-hidden">
+                                        <div class="h-full rounded-full transition-all duration-300"
+                                             :class="capacityColor(blowerCapacity)"
+                                             :style="'width: ' + blowerCapacity + '%'">
+                                        </div>
+                                    </div>
+                                </div>
+                            </template>
                         </div>
                         <div>
                             <label class="text-sm text-gray-600 dark:text-gray-400">Stabilizer (mm)</label>
@@ -547,17 +716,123 @@
                                        focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-colors">
                         </div>
                     </div>
+
+                    <input type="hidden" name="output_kg_hr" :value="calcOutput ? calcOutput.toFixed(3) : ''">
+                    <input type="hidden" name="yield_value" :value="calcYield ? calcYield.toFixed(3) : ''">
+                    <input type="hidden" name="bur_value" :value="calcBUR ? calcBUR.toFixed(3) : ''">
                 </div>
 
-                <button type="submit"
-                    :disabled="isSubmitting || !machineId"
-                    @click="isSubmitting = true"
-                    class="w-full bg-blue-700 hover:bg-blue-800 text-white font-semibold py-3 px-6
-                           rounded-2xl transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed
-                           dark:bg-blue-600 dark:hover:bg-blue-700">
-                    <span x-show="!isSubmitting">Simpan Parameter</span>
-                    <span x-show="isSubmitting">Menyimpan...</span>
-                </button>
+                {{-- SECTION 6: Calculated Results --}}
+                <div x-show="machineStatus && machineData" x-transition
+                     class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-4 mb-4">
+
+                    <div class="flex items-center gap-2 mb-4">
+                        <svg class="w-5 h-5 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                  d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                        </svg>
+                        <h2 class="font-semibold text-gray-800 dark:text-white">Calculated Results</h2>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-3 mb-4">
+                        <div class="bg-gray-50 dark:bg-gray-700/50 rounded-xl p-3 text-center">
+                            <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">Output</p>
+                            <p class="text-lg font-bold text-blue-600 dark:text-blue-400"
+                               x-text="calcOutput !== null ? calcOutput.toFixed(2) : '—'"></p>
+                            <p class="text-xs text-gray-400">Kg/Hr</p>
+                        </div>
+                        <div class="bg-gray-50 dark:bg-gray-700/50 rounded-xl p-3 text-center">
+                            <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">Yield</p>
+                            <p class="text-lg font-bold text-blue-600 dark:text-blue-400"
+                               x-text="calcYield !== null ? calcYield.toFixed(3) : '—'"></p>
+                        </div>
+                        <div class="bg-gray-50 dark:bg-gray-700/50 rounded-xl p-3 text-center">
+                            <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">BUR</p>
+                            <p class="text-lg font-bold text-blue-600 dark:text-blue-400"
+                               x-text="calcBUR !== null ? calcBUR.toFixed(3) : '—'"></p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2">
+                        <template x-if="targetOutputPerShift !== null || calcOutputPerShift !== null">
+                            <div class="flex items-center justify-between py-2 border-b border-gray-100 dark:border-gray-700">
+                                <span class="text-sm text-gray-600 dark:text-gray-400">Output/Shift</span>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-sm font-semibold text-gray-800 dark:text-white"
+                                          x-text="calcOutputPerShift !== null ? calcOutputPerShift.toFixed(1) + ' kg' : '—'"></span>
+                                    <template x-if="targetOutputPerShift">
+                                        <span class="text-xs text-gray-400">
+                                            ≥ <span x-text="targetOutputPerShift + ' kg'"></span>
+                                        </span>
+                                    </template>
+                                    <template x-if="targetStatus(calcOutputPerShift, targetOutputPerShift) !== null">
+                                        <span :class="targetStatus(calcOutputPerShift, targetOutputPerShift)
+                                                ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400'
+                                                : 'bg-red-100 text-red-600 dark:bg-red-900/40 dark:text-red-400'"
+                                              class="text-xs font-medium px-2 py-0.5 rounded-full"
+                                              x-text="targetStatus(calcOutputPerShift, targetOutputPerShift) ? 'OK' : 'Low'">
+                                        </span>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
+
+                        <template x-if="targetYield !== null || calcYield !== null">
+                            <div class="flex items-center justify-between py-2 border-b border-gray-100 dark:border-gray-700">
+                                <span class="text-sm text-gray-600 dark:text-gray-400">Yield</span>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-sm font-semibold text-gray-800 dark:text-white"
+                                          x-text="calcYield !== null ? calcYield.toFixed(3) : '—'"></span>
+                                    <template x-if="targetYield">
+                                        <span class="text-xs text-gray-400">≥ <span x-text="targetYield"></span></span>
+                                    </template>
+                                    <template x-if="targetStatus(calcYield, targetYield) !== null">
+                                        <span :class="targetStatus(calcYield, targetYield)
+                                                ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400'
+                                                : 'bg-red-100 text-red-600 dark:bg-red-900/40 dark:text-red-400'"
+                                              class="text-xs font-medium px-2 py-0.5 rounded-full"
+                                              x-text="targetStatus(calcYield, targetYield) ? 'OK' : 'Low'">
+                                        </span>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
+
+                        <template x-if="targetBUR !== null || calcBUR !== null">
+                            <div class="flex items-center justify-between py-2">
+                                <span class="text-sm text-gray-600 dark:text-gray-400">BUR</span>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-sm font-semibold text-gray-800 dark:text-white"
+                                          x-text="calcBUR !== null ? calcBUR.toFixed(3) : '—'"></span>
+                                    <template x-if="targetBUR">
+                                        <span class="text-xs text-gray-400">≥ <span x-text="targetBUR"></span></span>
+                                    </template>
+                                    <template x-if="targetStatus(calcBUR, targetBUR) !== null">
+                                        <span :class="targetStatus(calcBUR, targetBUR)
+                                                ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400'
+                                                : 'bg-red-100 text-red-600 dark:bg-red-900/40 dark:text-red-400'"
+                                              class="text-xs font-medium px-2 py-0.5 rounded-full"
+                                              x-text="targetStatus(calcBUR, targetBUR) ? 'OK' : 'Low'">
+                                        </span>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+
+                    </div>
+
+                </div>
+
+                <div class="mt-6">
+                    <button type="submit"
+                        class="w-full bg-blue-700 hover:bg-blue-800 text-white font-semibold py-3 px-6
+                               rounded-2xl transition-colors duration-200
+                               dark:bg-blue-600 dark:hover:bg-blue-700">
+                        Save data
+                    </button>
+                </div>
             </form>
         </div>
     </div>

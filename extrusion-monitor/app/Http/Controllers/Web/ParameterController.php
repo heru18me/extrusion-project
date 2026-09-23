@@ -88,6 +88,8 @@ class ParameterController extends Controller
             'max_line_speed' => $machine->max_line_speed,
             'max_blower_hz' => $machine->max_blower_hz,
             'die_head_size' => $machine->die_head_size,
+            'target_output_per_shift' => $machine->target_output_per_shift,
+            'target_yield' => $machine->target_yield,
             'heater_type' => $isMultiScrew ? 'multi' : 'single',
             'heater_groups' => $heaterGroups,
         ]);
@@ -101,7 +103,7 @@ class ParameterController extends Controller
         $products = Product::where('customer_id', $customer->id)
             ->where('is_active', true)
             ->orderBy('item_name')
-            ->get(['id', 'item_name as name', 'plastic_type', 'target_bur_min']);
+            ->get(['id', 'item_name as name', 'revision', 'layer', 'density', 'thickness', 'width', 'plastic_type', 'target_bur_min']);
 
         return response()->json($products);
     }
