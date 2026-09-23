@@ -133,7 +133,7 @@ class MachineLog extends Model
     public function scopeFiltered($query, array $filters)
     {
         return $query
-            ->with(['machine', 'operator', 'customer', 'product'])
+            ->with(['machine', 'operator', 'customer', 'product', 'heaterValues.heaterConfig'])
             ->when($filters['machine_id'] ?? null, fn ($q, $machineId) => $q->where('machine_id', $machineId))
             ->when($filters['customer_id'] ?? null, fn ($q, $customerId) => $q->where('customer_id', $customerId))
             ->when($filters['date_from'] ?? null, fn ($q, $dateFrom) => $q->whereDate('logged_at', '>=', $dateFrom))
