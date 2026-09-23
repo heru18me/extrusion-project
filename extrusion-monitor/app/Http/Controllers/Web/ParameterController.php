@@ -14,6 +14,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class ParameterController extends Controller
@@ -275,7 +276,13 @@ class ParameterController extends Controller
             'bur_value' => 'nullable|numeric|min:0',
             'heater_values' => 'nullable|array',
             'heater_values.*.heater_config_id' => 'required|exists:heater_configs,id',
-            'heater_values.*.temperature' => 'required|numeric|min:0|max:999',
+            'heater_values.*.temperature' => [
+                Rule::requiredIf(fn () => $request->boolean('machine_status')),
+                'nullable',
+                'numeric',
+                'min:0',
+                'max:999',
+            ],
         ]);
     }
 
