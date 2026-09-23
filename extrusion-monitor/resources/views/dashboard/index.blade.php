@@ -5,11 +5,18 @@
 @section('content')
 
     @php
-        // Only show machines that have at least 1 log in current shift
-        $loggedMachineIds = $shiftLogs->pluck('machine_id')->unique();
+        // Latest log per machine in current shift
+        $latestLogPerMachine = $shiftLogs
+            ->groupBy('machine_id')
+            ->map(fn ($logs) => $logs->sortByDesc('logged_at')->first());
+
+        // Only ONLINE machines (latest log machine_status = true)
+        $onlineMachineIds = $latestLogPerMachine
+            ->filter(fn ($log) => $log->machine_status === true)
+            ->keys();
 
         $chartMachines = $machines
-            ->whereIn('id', $loggedMachineIds)
+            ->whereIn('id', $onlineMachineIds)
             ->map(function ($machine) use ($shiftEstimations) {
                 $estimation = $shiftEstimations[$machine->id] ?? [];
 
