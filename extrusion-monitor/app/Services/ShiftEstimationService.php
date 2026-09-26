@@ -12,7 +12,7 @@ class ShiftEstimationService
      */
     public function getCurrentShift(): array
     {
-        $now = now();
+        $now = now()->setTimezone('Asia/Kuala_Lumpur');
         $hour = (int) $now->format('H');
 
         if ($hour >= 8 && $hour < 20) {

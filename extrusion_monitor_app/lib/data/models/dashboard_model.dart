@@ -44,22 +44,30 @@ class DashboardModel {
 class ShiftInfo {
   final int number;
   final String label;
-  final DateTime start;
-  final DateTime end;
+  // Pre-formatted "H:i" strings from the API (server timezone,
+  // Asia/Kuala_Lumpur) — never parsed as DateTime locally. Parsing these
+  // as DateTime and reading .hour/.minute would silently convert to the
+  // device's UTC-normalized time and desync the displayed shift window
+  // from the web dashboard.
+  final String start;
+  final String end;
+  final String serverTime;
 
   const ShiftInfo({
     required this.number,
     required this.label,
     required this.start,
     required this.end,
+    required this.serverTime,
   });
 
   factory ShiftInfo.fromJson(Map<String, dynamic> json) {
     return ShiftInfo(
       number: json['number'] as int,
       label: json['label'] as String,
-      start: DateTime.parse(json['start'] as String),
-      end: DateTime.parse(json['end'] as String),
+      start: json['start'] as String,
+      end: json['end'] as String,
+      serverTime: json['server_time'] as String,
     );
   }
 }

@@ -255,8 +255,6 @@ class _AdminHomeScreenState extends ConsumerState<AdminHomeScreen> {
 
 String _pad2(int n) => n.toString().padLeft(2, '0');
 
-String _hhmm(DateTime dt) => '${_pad2(dt.hour)}:${_pad2(dt.minute)}';
-
 // ─── App Bar Background ───────────────────────────────────────────────────────
 
 class _AppBarBackground extends StatelessWidget {
@@ -420,7 +418,7 @@ class _StatCardsGrid extends StatelessWidget {
         ),
         _StatCard(
           label: shift.label,
-          value: '${_hhmm(shift.start)}–${_hhmm(shift.end)}',
+          value: '${shift.start}–${shift.end}',
           icon: Icons.access_time_filled,
           color: const Color(0xFF7C3AED),
           isDark: isDark,
@@ -909,33 +907,6 @@ class _MachineStatusTodayCard extends StatelessWidget {
                 _legendDot('NO DATA: ${status.noData}', const Color(0xFF6B7280)),
               ],
             ),
-            if (status.noDataMachines.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: status.noDataMachines
-                    .map(
-                      (m) => Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: (isDark ? AppColors.darkSurfaceVariant : Colors.grey.shade200),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          m,
-                          style: TextStyle(
-                            fontSize: 10,
-                            color: isDark
-                                ? AppColors.darkTextSecondary
-                                : AppColors.lightTextSecondary,
-                          ),
-                        ),
-                      ),
-                    )
-                    .toList(),
-              ),
-            ],
           ],
         ],
       ),

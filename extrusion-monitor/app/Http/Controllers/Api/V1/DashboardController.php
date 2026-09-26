@@ -133,10 +133,11 @@ class DashboardController extends Controller
         return response()->json([
             'data' => [
                 'shift' => [
-                    'number' => $shift['number'],
-                    'label'  => $shift['label'],
-                    'start'  => $shift['start']->toIso8601String(),
-                    'end'    => $shift['end']->toIso8601String(),
+                    'number'      => $shift['number'],
+                    'label'       => $shift['label'],
+                    'start'       => $shift['start']->format('H:i'),
+                    'end'         => $shift['end']->format('H:i'),
+                    'server_time' => now()->setTimezone('Asia/Kuala_Lumpur')->format('Y-m-d H:i:s'),
                 ],
                 'summary' => [
                     'online_count'          => $onlineCount,
