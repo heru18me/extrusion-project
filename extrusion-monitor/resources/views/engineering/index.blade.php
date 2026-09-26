@@ -4,10 +4,8 @@
 
 @section('content')
 
-    <div
-        x-data="engineeringPage({{ $selectedMachine?->id ?? 'null' }})"
-        x-init="init()"
-    >
+    {{-- No x-init needed — Alpine auto-calls the data object's init() method. --}}
+    <div x-data="engineeringPage({{ $selectedMachine?->id ?? 'null' }})">
         {{-- ── Machine selector, grouped by letter prefix ──────────────────────── --}}
         <div class="bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 p-6 mb-6">
             <h2 class="text-base font-semibold text-gray-700 dark:text-gray-200 mb-1">Machines</h2>
@@ -138,7 +136,12 @@
                         this.stats = data.stats;
                         this.hasData = data.stats.count > 0;
 
-                        this.$nextTick(() => this.renderChart(data.labels, data.values));
+                        // $nextTick alone can fire before the browser has
+                        // applied the x-show layout change (canvas parent
+                        // still display:none), which makes Chart.js compute
+                        // a 0x0 canvas and crash on its first resize draw.
+                        // Wait one more frame so layout has actually settled.
+                        this.$nextTick(() => requestAnimationFrame(() => this.renderChart(data.labels, data.values)));
                     } catch (e) {
                         this.error = true;
                     } finally {
