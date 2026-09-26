@@ -4,6 +4,7 @@ use App\Http\Controllers\Web\AuthController;
 use App\Http\Controllers\Web\CustomerController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\DisplayController;
+use App\Http\Controllers\Web\EngineeringController;
 use App\Http\Controllers\Web\HistoryController;
 use App\Http\Controllers\Web\ParameterController;
 use App\Http\Controllers\Web\PreviewController;
@@ -50,6 +51,9 @@ Route::middleware(['auth', 'web.admin'])->group(function () {
     Route::post('/parameter/store', [ParameterController::class, 'store'])->name('parameter.store');
     Route::get('/parameter/{log}/edit', [ParameterController::class, 'edit'])->name('parameter.edit');
     Route::put('/parameter/{log}', [ParameterController::class, 'update'])->name('parameter.update');
+
+    Route::get('/engineering', [EngineeringController::class, 'index'])->name('engineering');
+    Route::get('/engineering/machine/{machine}/yield', [EngineeringController::class, 'yield'])->name('engineering.yield');
 
     // NOTE: store/update/toggle use singular 'setting.*' names — 'settings.*' is
     // already taken by routes/api.php (api group loads after web, so it would win
