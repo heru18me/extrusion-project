@@ -12,6 +12,9 @@ class ApiEndpoints {
   static const String me = '/auth/me';
   static const String verifyPassword = '/auth/verify-password';
 
+  // ─── Dashboard ────────────────────────────────────────────────────────────
+  static const String dashboard = '/dashboard';
+
   // ─── Machines ─────────────────────────────────────────────────────────────
   static const String machines = '/machines';
   static const String machinesStatus = '/machines/status';
