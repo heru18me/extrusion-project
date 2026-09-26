@@ -51,14 +51,14 @@ class ShiftInfo {
   // from the web dashboard.
   final String start;
   final String end;
-  final String serverTime;
+  final String? serverTime;
 
   const ShiftInfo({
     required this.number,
     required this.label,
     required this.start,
     required this.end,
-    required this.serverTime,
+    this.serverTime,
   });
 
   factory ShiftInfo.fromJson(Map<String, dynamic> json) {
@@ -67,7 +67,7 @@ class ShiftInfo {
       label: json['label'] as String,
       start: json['start'] as String,
       end: json['end'] as String,
-      serverTime: json['server_time'] as String,
+      serverTime: json['server_time'] as String?,
     );
   }
 }
