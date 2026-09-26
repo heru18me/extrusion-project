@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CustomerController;
+use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\DeviceTokenController;
 use App\Http\Controllers\Api\V1\DisplaySettingsController;
 use App\Http\Controllers\Api\V1\HeaterConfigController;
@@ -54,6 +55,11 @@ Route::prefix('v1')->group(function () {
         Route::get('machines/status', [MachineController::class, 'status'])
             ->middleware('role:admin,operator')
             ->name('machines.status');
+
+        // ── DASHBOARD (admin home page — Flutter mirror of the web Dashboard) ─
+        Route::get('dashboard', [DashboardController::class, 'index'])
+            ->middleware('role:admin')
+            ->name('dashboard.index');
 
         Route::get('machines', [MachineController::class, 'index'])
             ->middleware('role:admin,operator')
